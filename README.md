@@ -8,57 +8,54 @@ An offline-ready Progressive Web App styled after the iOS Notes app.
 
 ---
 
-## Importing & Exporting Notes (`.json`)
+## Uploading & Importing Lists (`.json` or `.txt`)
 
-Open Settings (`long-press ‹` or `long-press •••` on the Notes screen) → **Share routines**:
-- **Export lists…** downloads/shares your current force lists and dummy notes in this exact JSON format.
-- **Import lists…** appends any valid `lists` and/or `decoys` from a `.json` file to your saved notes.
+Open Settings (`long-press ‹` or `long-press •••` on the Notes screen):
+- **Upload Forcing Lists (.json / .txt)…** adds lists under **Lists & force items** (used for forces).
+- **Upload Dummy Lists / Notes (.json / .txt)…** adds lists and notes under **Dummy notes & lists (decoys)** so they appear alongside your forcing lists without forcing items.
+- **Export all (lists + decoys)…** downloads/shares both your forcing lists and dummy notes/lists in JSON format.
+
+### Plain Text (`.txt`) Upload Format
+Upload any `.txt` file with one item per line (the filename becomes the note title), or put multiple lists in one `.txt` file using `# Title` headers:
+
+```txt
+# Travel Wishlist
+Kyoto
+Reykjavik
+Amalfi Coast
+
+# Weekend Errands
+Dry cleaning
+Hardware store
+```
 
 ### JSON Schema
 
 ```json
 {
   "app": "forcebag",
-  "version": 4,
+  "version": 5,
   "lists": [
     {
       "name": "Things to Pack",
       "style": "numbered",
       "force": "Umbrella",
       "force2": "Compass",
-      "items": [
-        "Apple",
-        "Backpack",
-        "Umbrella",
-        "Compass"
-      ]
-    },
-    {
-      "name": "Random Words",
-      "style": "plain",
-      "force": "Horizon",
-      "items": [
-        "Lantern",
-        "Horizon",
-        "Velvet"
-      ]
-    },
-    {
-      "name": "Weekend Ideas",
-      "style": "bullet",
-      "force": "Pottery",
-      "items": [
-        "Hiking",
-        "Pottery",
-        "Picnic"
-      ]
+      "items": ["Apple", "Backpack", "Umbrella", "Compass"]
     }
   ],
   "decoys": [
     {
       "title": "Groceries",
+      "style": "note",
       "body": "Milk\nEggs\nSourdough",
       "pinned": true
+    },
+    {
+      "title": "Top 10 Books",
+      "style": "numbered",
+      "items": ["Dune", "1984", "The Hobbit"],
+      "pinned": false
     }
   ]
 }
@@ -66,18 +63,14 @@ Open Settings (`long-press ‹` or `long-press •••` on the Notes screen) �
 
 ### Field Reference
 
-#### `lists` (force lists)
+#### `lists` (forcing lists)
 - **`name`** (required, string): Title shown in the Notes list.
-- **`items`** (required, array of strings): At least **2 unique items** after trimming whitespace and removing case/accent-insensitive duplicates. Use 100 unique items for `01`–`100` (`00 = 100`) routines.
-- **`style`** (optional, string): How the list renders when opened and in its folder preview:
-  - `"numbered"` *(default)* — `1. Item`, `2. Item`, …
-  - `"plain"` — regular unnumbered lines (no prefix)
-  - `"bullet"` — `• Item` bulleted lines
-  - *(Legacy shorthand `"numbered": false` is also accepted and maps to `"plain"`.)*
-- **`force`** (optional, string): Primary force item. Must match an entry in `items`; falls back to `items[0]` if omitted or missing.
-- **`force2`** (optional, string): Second force item for **Force 2 Items** mode. Falls back to `items[1]` (or `items[0]`).
+- **`items`** (required, array of strings): At least **2 unique items** after trimming whitespace and removing duplicates. Use 100 unique items for `01`–`100` (`00 = 100`) routines.
+- **`style`** (optional, string): `"numbered"` *(default)*, `"plain"`, or `"bullet"` (`"numbered": false` also maps to `"plain"`).
+- **`force` / `force2`** (optional, string): Primary and secondary force items.
 
-#### `decoys` (regular non-force notes)
-- **`title`** (string): Note title (defaults to `"Untitled"` if omitted).
-- **`body`** (string): Plain note text (use `\n` for line breaks).
-- **`pinned`** (optional, boolean): Shows the note under **Pinned** when `true`.
+#### `decoys` (dummy notes & non-force dummy lists)
+- **`title`** (or `name`, string): Note title.
+- **`style`** (optional, string): `"note"` *(editable plain note, default for `body`)*, `"numbered"`, `"plain"`, or `"bullet"` *(default `"numbered"` when `items` is supplied)*.
+- **`items`** or **`body`**: Array of lines (`items`) or newline-delimited string (`body`).
+- **`pinned`** (optional, boolean): Shows under **Pinned** when `true`.

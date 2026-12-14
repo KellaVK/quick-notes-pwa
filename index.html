@@ -980,7 +980,8 @@ select.field{appearance:none;-webkit-appearance:none}
 </section>
 
 <div class="toast" id="toast"></div>
-<input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="importFile" accept=".json,.txt,.csv,application/json,text/plain" hidden>
+<input type="file" id="importDummyFile" accept=".json,.txt,.csv,application/json,text/plain" hidden>
 <input type="file" id="hsFile1" accept="image/*" hidden>
 <input type="file" id="hsFile2" accept="image/*" hidden>
 <input type="file" id="hsFile3" accept="image/*" hidden>
@@ -1068,6 +1069,16 @@ function resolveListStyle(l){
   if (l && l.numbered === false) return 'plain';
   return 'numbered';
 }
+function resolveDecoyStyle(d){
+  if (d && (d.style === 'note' || d.style === 'numbered' || d.style === 'plain' || d.style === 'bullet')) return d.style;
+  if (d && d.numbered === false && Array.isArray(d.items)) return 'plain';
+  if (d && (d.numbered === true || Array.isArray(d.items))) return 'numbered';
+  return 'note';
+}
+function decoyLines(d){
+  if (d && Array.isArray(d.items)) return d.items.map(x => String(x).trim()).filter(Boolean);
+  return String((d && d.body) || '').split('\n').map(x => x.trim()).filter(Boolean);
+}
 
 function defaults(){
   return {
@@ -1119,6 +1130,7 @@ S.lists.forEach(l => {
   l.style = resolveListStyle(l);
   if (!l.force2 || !l.items.includes(l.force2)) l.force2 = l.items[1] || l.items[0] || '';
 });
+S.decoys.forEach(d => { d.style = resolveDecoyStyle(d); });
 const save = () => {
   try { localStorage.setItem(STORE, JSON.stringify(S)); }
   catch(e) { toast('Storage full — try smaller screenshots'); }
@@ -1497,8 +1509,16 @@ function buildEntries(){
   });
   if (S.decoysEnabled){
     S.decoys.forEach((d, i) => {
-      const firstLine = (d.body || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 2).join(', ') || 'No additional text';
-      entries.push({ kind:'decoy', idx:i, title:d.title || 'New Note', time:fmtDay(i + S.lists.length), preview:firstLine, pinned:!!d.pinned });
+      const lines = decoyLines(d);
+      const st = resolveDecoyStyle(d);
+      const preview = st === 'numbered'
+        ? (lines.slice(0, 4).map((x, idx) => `${idx + 1}. ${x}`).join('  ') || 'No items')
+        : st === 'bullet'
+          ? (lines.slice(0, 4).map(x => `• ${x}`).join('  ') || 'No items')
+          : st === 'plain'
+            ? (lines.slice(0, 4).join(', ') || 'No items')
+            : (lines.slice(0, 2).join(', ') || 'No additional text');
+      entries.push({ kind:'decoy', idx:i, title:d.title || 'New Note', time:fmtDay(i + S.lists.length), preview, pinned:!!d.pinned });
     });
   }
   if (S.sortBy === 'title') entries.sort((a, b) => a.title.localeCompare(b.title));
@@ -1782,10 +1802,25 @@ function openDecoy(i){
   $('#search').value = ''; $('#search').blur();
   renderFolder();
   $('#noteDate').textContent = longDate(new Date(Date.now() - 1000 * 60 * 60 * 24 * (i + 1)));
-  $('#noteBody').innerHTML =
-    `<div class="note-title" id="decoyTitleEd" contenteditable="true">${esc(d.title)}</div>` +
-    `<div class="note-blank" id="decoyBodyEd" contenteditable="true">${esc(d.body).replace(/\n/g, '<br>')}</div>`;
-  $('#noteDoneBtn').classList.remove('hidden');
+  const st = resolveDecoyStyle(d);
+  if (st === 'numbered' || st === 'plain' || st === 'bullet'){
+    const items = decoyLines(d);
+    const listTag = st === 'numbered' ? 'ol' : 'ul';
+    $('#noteDoneBtn').classList.add('hidden');
+    $('#noteBody').innerHTML =
+      `<div class="note-title">${esc(d.title || 'Untitled')}</div>` +
+      `<${listTag} class="items ${st}">` +
+      items.map((v, idx) => {
+        const marker = st === 'numbered' ? `<span class="n">${idx + 1}.</span>` : (st === 'bullet' ? `<span class="n b">•</span>` : '');
+        return `<li>${marker}<span class="v">${esc(v)}</span></li>`;
+      }).join('') +
+      `</${listTag}>`;
+  } else {
+    $('#noteBody').innerHTML =
+      `<div class="note-title" id="decoyTitleEd" contenteditable="true">${esc(d.title)}</div>` +
+      `<div class="note-blank" id="decoyBodyEd" contenteditable="true">${esc(d.body).replace(/\n/g, '<br>')}</div>`;
+    $('#noteDoneBtn').classList.remove('hidden');
+  }
   $('#noteScroll').scrollTop = 0;
   show('note');
 }
@@ -1881,7 +1916,13 @@ $('#shareBtn').addEventListener('click', async () => {
     text = perf.order.map((v, i) => st === 'numbered' ? `${i + 1}. ${v}` : (st === 'bullet' ? `• ${v}` : v)).join('\n');
   }
   else if (editingDecoyIdx >= 0 && S.decoys[editingDecoyIdx]){
-    saveCurrentDecoy(); title = S.decoys[editingDecoyIdx].title; text = S.decoys[editingDecoyIdx].body;
+    saveCurrentDecoy();
+    const d = S.decoys[editingDecoyIdx];
+    const st = resolveDecoyStyle(d);
+    title = d.title || 'Untitled';
+    text = (st === 'numbered' || st === 'plain' || st === 'bullet')
+      ? decoyLines(d).map((v, i) => st === 'numbered' ? `${i + 1}. ${v}` : (st === 'bullet' ? `• ${v}` : v)).join('\n')
+      : d.body;
   }
   if (!text) return;
   if (navigator.share){
@@ -1988,25 +2029,28 @@ function renderSettings(){
         const stTag = st === 'numbered' ? '' : ` · ${st}`;
         return `<button class="cell" data-edit="${i}"><span>${esc(l.name)}</span><span class="val">${esc(l.force)}${S.forceCount === 2 ? ' / ' + esc(l.force2) : ''}${stTag} · ${l.items.length} ›</span></button>`;
       }).join('')}
-      <button class="cell act" id="addList">Add List</button>
+      <button class="cell act" id="addList">Add Forcing List</button>
+      <button class="cell act" id="importForceBtn">Upload Forcing Lists (.json / .txt)…</button>
     </div>
   </div>
 
   <div class="sec">
-    <div class="lbl">Options &amp; disguise</div>
+    <div class="lbl">Dummy notes &amp; lists (decoys)</div>
     <div class="cells">
-      <div class="cell"><span>New order every time</span>${sw('optShuffle', S.shuffle)}</div>
-      <div class="cell"><span>Show dummy notes</span>${sw('optDecoys', S.decoysEnabled)}</div>
-      <button class="cell act" id="editDecoysBtn">Customise dummy notes (${S.decoys.length})</button>
+      <div class="cell"><span>Show dummy notes &amp; lists</span>${sw('optDecoys', S.decoysEnabled)}</div>
+      <button class="cell act" id="editDecoysBtn">Customise dummy notes &amp; lists (${S.decoys.length})</button>
+      <button class="cell act" id="importDummyBtn">Upload Dummy Lists / Notes (.json / .txt)…</button>
+      <div class="cell"><span>New order every time (forcing)</span>${sw('optShuffle', S.shuffle)}</div>
       <button class="cell act" id="editLabelsBtn">Customise text for languages</button>
     </div>
+    <div class="foot">Dummy notes &amp; lists appear alongside your forcing lists in Notes and never force items. Upload <code>.json</code> or <code>.txt</code> files directly as dummy lists.</div>
   </div>
 
   <div class="sec">
-    <div class="lbl">Share routines</div>
+    <div class="lbl">Backup &amp; share routines</div>
     <div class="cells">
-      <button class="cell act" id="exportBtn">Export lists…</button>
-      <button class="cell act" id="importBtn">Import lists…</button>
+      <button class="cell act" id="exportBtn">Export all (lists + decoys)…</button>
+      <button class="cell act" id="importBtn">Import backup (.json / .txt)…</button>
     </div>
   </div>
 
@@ -2018,10 +2062,10 @@ function renderSettings(){
       <h3>3×4 Invisible Notes grid</h3>
       <div class="keymap"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>⌫</span><span>0</span><span>×</span></div>
       <p style="margin-top:8px">2 taps auto-arms (<code>01</code>–<code>99</code>, <code>00</code> = <code>100</code>). Bottom-left deletes; bottom-right (<code>×</code>) unlocks normal tapping without arming.</p>
-      <h3>JSON Import Format</h3>
-      <p>Import a <code>.json</code> file with <code>lists</code> (force lists) and/or <code>decoys</code> (regular notes):</p>
-      <p><code>{"lists":[{"name":"Words","style":"plain","force":"Apple","items":[...]}],"decoys":[{"title":"Todo","body":"Line 1\nLine 2","pinned":false}]}</code></p>
-      <p><code>style</code> can be <code>"numbered"</code> (default), <code>"plain"</code>, or <code>"bullet"</code> (<code>"numbered": false</code> also works).</p>
+      <h3>JSON / TXT Upload Format</h3>
+      <p>Import <code>.json</code> with <code>lists</code> (forcing) and/or <code>decoys</code> (dummy notes/lists), or upload a plain <code>.txt</code> file (one item per line, or multiple <code># Title</code> sections):</p>
+      <p><code>{"lists":[{"name":"Words","style":"plain","force":"Apple","items":[...]}],"decoys":[{"title":"Watchlist","style":"numbered","items":["Dune","Heat"]}]}</code></p>
+      <p>Forcing list <code>style</code>: <code>"numbered"</code>, <code>"plain"</code>, or <code>"bullet"</code>. Decoy <code>style</code>: <code>"note"</code>, <code>"numbered"</code>, <code>"plain"</code>, or <code>"bullet"</code>.</p>
       <h3>Install</h3>
       <p>Safari › Share › <b>Add to Home Screen</b> (Android: Chrome › <b>Install app</b>). Works 100% offline.</p>
     </div>
@@ -2029,7 +2073,7 @@ function renderSettings(){
 
   <div class="sec" style="margin-bottom:34px">
     <div class="cells"><button class="cell danger" id="resetBtn">Reset to defaults</button></div>
-    <div class="foot" style="text-align:center;opacity:.6">Build v10 · List styles &amp; JSON import</div>
+    <div class="foot" style="text-align:center;opacity:.6">Build v11 · Dummy lists &amp; upload</div>
   </div>`;
 
   $('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.m; save(); renderSettings(); };
@@ -2051,6 +2095,8 @@ function renderSettings(){
 
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openListEditor(+b.dataset.edit));
   $('#addList').onclick = () => openListEditor(-1);
+  $('#importForceBtn').onclick = () => $('#importFile').click();
+  $('#importDummyBtn').onclick = () => $('#importDummyFile').click();
   $('#editDecoysBtn').onclick = openDecoysEditor;
   $('#editLabelsBtn').onclick = openLabelsEditor;
   $('#exportBtn').onclick = exportLists;
@@ -2193,28 +2239,70 @@ function openListEditor(i){
 
 function openDecoysEditor(){
   editorMode = 'decoys';
-  $('#editorTitle').textContent = 'Dummy Notes';
+  $('#editorTitle').textContent = 'Dummy Notes & Lists';
+  const syncInputsToState = () => {
+    document.querySelectorAll('[data-dtitle]').forEach(el => {
+      const i = +el.dataset.dtitle;
+      if (!S.decoys[i]) return;
+      S.decoys[i].title = el.value.trim() || 'Untitled';
+      S.decoys[i].body = document.querySelector(`[data-dbody="${i}"]`).value.trim();
+      S.decoys[i].pinned = document.querySelector(`[data-dpin="${i}"]`).checked;
+    });
+  };
   const render = () => {
-    $('#editorBody').innerHTML = S.decoys.map((d, i) => `
+    $('#editorBody').innerHTML = S.decoys.map((d, i) => {
+      const st = resolveDecoyStyle(d);
+      return `
       <div class="sec">
         <div class="lbl" style="display:flex;justify-content:space-between">
-          <span>Note ${i + 1}</span>
+          <span>Dummy ${i + 1}</span>
           <button class="link" style="min-height:auto;font-size:13px;color:var(--danger)" data-del-decoy="${i}">Delete</button>
         </div>
         <div class="cells">
           <input class="cell" style="border:0;outline:none;-webkit-user-select:text;user-select:text" data-dtitle="${i}" value="${esc(d.title)}" placeholder="Title">
-          <textarea class="cell" style="border:0;outline:none;min-height:90px;font-size:15px;-webkit-user-select:text;user-select:text" data-dbody="${i}" placeholder="Note body">${esc(d.body)}</textarea>
+          <div class="cell" style="display:block">
+            <div class="seg" data-dstseg="${i}">
+              <button data-dst="note" class="${st === 'note' ? 'on' : ''}">Note</button>
+              <button data-dst="numbered" class="${st === 'numbered' ? 'on' : ''}">Numbered</button>
+              <button data-dst="plain" class="${st === 'plain' ? 'on' : ''}">Plain</button>
+              <button data-dst="bullet" class="${st === 'bullet' ? 'on' : ''}">Bullets</button>
+            </div>
+          </div>
+          <textarea class="cell" style="border:0;outline:none;min-height:96px;font-size:15px;-webkit-user-select:text;user-select:text" data-dbody="${i}" placeholder="${st === 'note' ? 'Note body' : 'Items (one per line)'}">${esc(d.body)}</textarea>
           <div class="cell"><span>Pinned</span><label class="sw"><input type="checkbox" data-dpin="${i}" ${d.pinned ? 'checked' : ''}><span></span></label></div>
         </div>
-      </div>`).join('') +
-      `<div class="sec" style="margin-bottom:32px"><div class="cells"><button class="cell act" id="addDecoyBtn">Add Dummy Note</button></div></div>`;
+      </div>`;
+    }).join('') +
+      `<div class="sec" style="margin-bottom:32px"><div class="cells">
+        <button class="cell act" id="addDecoyBtn">Add Dummy Note</button>
+        <button class="cell act" id="addDecoyListBtn">Add Dummy List (Numbered)</button>
+        <button class="cell act" id="uploadDecoyBtn">Upload Dummy Lists (.json / .txt)…</button>
+      </div></div>`;
 
-    document.querySelectorAll('[data-del-decoy]').forEach(b => b.onclick = () => { S.decoys.splice(+b.dataset.delDecoy, 1); render(); });
+    document.querySelectorAll('[data-dstseg]').forEach(seg => {
+      seg.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        syncInputsToState();
+        S.decoys[+seg.dataset.dstseg].style = b.dataset.dst;
+        render();
+      };
+    });
+    document.querySelectorAll('[data-del-decoy]').forEach(b => b.onclick = () => {
+      syncInputsToState(); S.decoys.splice(+b.dataset.delDecoy, 1); render();
+    });
     $('#addDecoyBtn').onclick = () => {
-      S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Shopping List', body: 'Bread\nButter', pinned: false });
+      syncInputsToState();
+      S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Shopping List', style: 'note', body: 'Bread\nButter', pinned: false });
       render();
     };
+    $('#addDecoyListBtn').onclick = () => {
+      syncInputsToState();
+      S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Bucket List', style: 'numbered', body: 'Learn piano\nVisit Iceland\nRun a 10K', pinned: false });
+      render();
+    };
+    $('#uploadDecoyBtn').onclick = () => { syncInputsToState(); $('#importDummyFile').click(); };
   };
+  openDecoysEditor._refresh = render;
   render();
   show('editor');
 }
@@ -2259,6 +2347,7 @@ $('#editorSave').onclick = () => {
     document.querySelectorAll('[data-dtitle]').forEach(el => {
       const i = +el.dataset.dtitle;
       S.decoys[i].title = el.value.trim() || 'Untitled';
+      S.decoys[i].style = resolveDecoyStyle(S.decoys[i]);
       S.decoys[i].body = document.querySelector(`[data-dbody="${i}"]`).value.trim();
       S.decoys[i].pinned = document.querySelector(`[data-dpin="${i}"]`).checked;
     });
@@ -2278,7 +2367,7 @@ $('#editorSave').onclick = () => {
 async function exportLists(){
   const payload = {
     app: 'forcebag',
-    version: 4,
+    version: 5,
     lists: S.lists.map(({ name, style, items, force, force2 }) => ({
       name,
       style: resolveListStyle({ style }),
@@ -2286,11 +2375,13 @@ async function exportLists(){
       force2,
       items
     })),
-    decoys: S.decoys.map(({ title, body, pinned }) => ({
-      title,
-      body,
-      pinned: !!pinned
-    }))
+    decoys: S.decoys.map(d => {
+      const st = resolveDecoyStyle(d);
+      const out = { title: d.title, style: st, pinned: !!d.pinned };
+      if (st === 'note') out.body = d.body;
+      else out.items = decoyLines(d);
+      return out;
+    })
   };
   const data = JSON.stringify(payload, null, 2);
   const file = new File([data], 'force-bag-lists.json', { type: 'application/json' });
@@ -2300,36 +2391,124 @@ async function exportLists(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+function titleFromFilename(name){
+  return String(name || 'Imported List').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Imported List';
+}
+
+function parseTxtSections(text, filename){
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  const sections = [];
+  let curTitle = null, curLines = [];
+  for (const raw of lines){
+    const h = raw.match(/^#\s+(.+)$/);
+    if (h){
+      if (curLines.length) sections.push({ title: curTitle || titleFromFilename(filename), lines: curLines });
+      curTitle = h[1].trim();
+      curLines = [];
+    } else if (raw.trim()){
+      curLines.push(raw.trim());
+    }
+  }
+  if (curLines.length) sections.push({ title: curTitle || titleFromFilename(filename), lines: curLines });
+  return sections;
+}
+
+function toDecoyRecord(x){
+  const lines = decoyLines(x);
+  const st = resolveDecoyStyle(x);
+  return {
+    id: 'd' + Math.random().toString(36).slice(2),
+    title: String((x && (x.title || x.name)) || 'Untitled'),
+    style: st,
+    body: st === 'note' ? String((x && x.body) || lines.join('\n')) : lines.join('\n'),
+    pinned: !!(x && x.pinned)
+  };
+}
+
+function toForcingRecord(l){
+  const rawLines = Array.isArray(l.items) ? l.items : decoyLines(l);
+  const items = cleanItems(rawLines.join('\n'));
+  if (items.length < 2) return null;
+  return {
+    id: 'l' + Math.random().toString(36).slice(2),
+    name: String(l.name || l.title || 'Untitled'),
+    style: resolveListStyle(l),
+    items,
+    force: items.includes(l.force) ? l.force : items[0],
+    force2: items.includes(l.force2) ? l.force2 : (items[1] || items[0])
+  };
+}
+
+function importUploadedText(rawText, filename, forceAsDummy){
+  const listsOut = [], decoysOut = [];
+  let parsedJson = null;
+  try { parsedJson = JSON.parse(rawText); } catch(_) {}
+
+  if (parsedJson !== null){
+    if (Array.isArray(parsedJson)){
+      if (parsedJson.every(x => typeof x === 'string')){
+        const items = parsedJson.map(x => x.trim()).filter(Boolean);
+        if (forceAsDummy) decoysOut.push(toDecoyRecord({ title: titleFromFilename(filename), style: 'numbered', items }));
+        else { const r = toForcingRecord({ name: titleFromFilename(filename), items }); if (r) listsOut.push(r); }
+      } else {
+        parsedJson.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          if (forceAsDummy || item.decoy || item.dummy){
+            decoysOut.push(toDecoyRecord(item));
+          } else if (Array.isArray(item.items)){
+            const r = toForcingRecord(item); if (r) listsOut.push(r);
+          } else if (item.title || item.body){
+            decoysOut.push(toDecoyRecord(item));
+          }
+        });
+      }
+    } else if (typeof parsedJson === 'object'){
+      const srcLists = Array.isArray(parsedJson.lists) ? parsedJson.lists : (Array.isArray(parsedJson.items) ? [parsedJson] : []);
+      const srcDecoys = Array.isArray(parsedJson.decoys) ? parsedJson.decoys : ((parsedJson.title || parsedJson.body) && !srcLists.length ? [parsedJson] : []);
+      srcLists.forEach(l => {
+        if (!l) return;
+        if (forceAsDummy || l.decoy || l.dummy) decoysOut.push(toDecoyRecord(l));
+        else { const r = toForcingRecord(l); if (r) listsOut.push(r); }
+      });
+      srcDecoys.forEach(d => { if (d && (d.title || d.name || d.body || Array.isArray(d.items))) decoysOut.push(toDecoyRecord(d)); });
+    }
+  } else {
+    const sections = parseTxtSections(rawText, filename);
+    sections.forEach(sec => {
+      if (forceAsDummy){
+        decoysOut.push(toDecoyRecord({ title: sec.title, style: 'numbered', items: sec.lines }));
+      } else {
+        const r = toForcingRecord({ name: sec.title, items: sec.lines });
+        if (r) listsOut.push(r);
+      }
+    });
+  }
+
+  if (!listsOut.length && !decoysOut.length) throw 0;
+  if (listsOut.length) S.lists.push(...listsOut);
+  if (decoysOut.length) S.decoys.push(...decoysOut);
+  save();
+  if (editorMode === 'decoys' && !$('#editor').classList.contains('hidden') && openDecoysEditor._refresh){
+    openDecoysEditor._refresh();
+  } else {
+    renderSettings();
+  }
+  const parts = [];
+  if (listsOut.length) parts.push(`${listsOut.length} forcing list${listsOut.length > 1 ? 's' : ''}`);
+  if (decoysOut.length) parts.push(`${decoysOut.length} dummy ${decoysOut.length > 1 ? 'items/lists' : 'note/list'}`);
+  toast(`Imported ${parts.join(' and ')}`);
+}
+
 $('#importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    const lists = (d.lists || []).filter(l => l && l.name && Array.isArray(l.items)).map(l => {
-      const items = cleanItems(l.items.join('\n'));
-      return {
-        id: 'l' + Math.random().toString(36).slice(2),
-        name: String(l.name),
-        style: resolveListStyle(l),
-        items,
-        force: items.includes(l.force) ? l.force : items[0],
-        force2: items.includes(l.force2) ? l.force2 : (items[1] || items[0])
-      };
-    }).filter(l => l.items.length >= 2);
-    const decoys = (d.decoys || []).filter(x => x && (x.title || x.body)).map(x => ({
-      id: 'd' + Math.random().toString(36).slice(2),
-      title: String(x.title || 'Untitled'),
-      body: String(x.body || ''),
-      pinned: !!x.pinned
-    }));
-    if (!lists.length && !decoys.length) throw 0;
-    if (lists.length) S.lists.push(...lists);
-    if (decoys.length) S.decoys.push(...decoys);
-    save(); renderSettings();
-    const parts = [];
-    if (lists.length) parts.push(`${lists.length} list${lists.length > 1 ? 's' : ''}`);
-    if (decoys.length) parts.push(`${decoys.length} dummy note${decoys.length > 1 ? 's' : ''}`);
-    toast(`Imported ${parts.join(' and ')}`);
-  } catch(err) { toast("That file doesn't contain any lists or notes"); }
+  try { importUploadedText(await f.text(), f.name, false); }
+  catch(err) { toast("That file doesn't contain any lists or notes"); }
+});
+$('#importDummyFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { importUploadedText(await f.text(), f.name, true); }
+  catch(err) { toast("That file doesn't contain any dummy lists or notes"); }
 });
 
 [1, 2, 3].forEach(n => {
