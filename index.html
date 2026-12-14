@@ -516,24 +516,28 @@ h1.big{
   -webkit-user-select:text;
   user-select:text;
 }
-ol.items{
+.items{
   margin:0;
   padding:0;
   list-style:none;
   font-size:17px;
   line-height:1.58;
 }
-ol.items li{display:flex;gap:8px;padding:1px 0}
-ol.items li .n{
+.items li{display:flex;gap:8px;padding:1px 0}
+.items li .n{
   min-width:2.1em;
   text-align:right;
   color:var(--text);
   font-variant-numeric:tabular-nums;
   flex:none;
 }
-ol.items li .v{transition:filter .35s,opacity .35s}
-ol.items.hiddenmode li .v.hid{filter:blur(7px);opacity:.55}
-ol.items.hiddenmode li{cursor:pointer}
+.items.bullet li .n.b{
+  min-width:1em;
+  text-align:center;
+}
+.items li .v{transition:filter .35s,opacity .35s}
+.items.hiddenmode li .v.hid{filter:blur(7px);opacity:.55}
+.items.hiddenmode li{cursor:pointer}
 .note-blank{
   min-height:60vh;
   font-size:17px;
@@ -1059,11 +1063,18 @@ const DEFAULT_LABELS = {
   notePlural: 'Notes'
 };
 
+function resolveListStyle(l){
+  if (l && (l.style === 'plain' || l.style === 'bullet' || l.style === 'numbered')) return l.style;
+  if (l && l.numbered === false) return 'plain';
+  return 'numbered';
+}
+
 function defaults(){
   return {
     lists: DEFAULT_LISTS.map((l, i) => ({
       id: 'l' + i + Date.now().toString(36),
       name: l.name,
+      style: 'numbered',
       items: [...l.items],
       force: l.force,
       force2: l.force2
@@ -1105,6 +1116,7 @@ S.homescreen.map = Object.assign({ page1: {}, page2: {}, page3: {} }, S.homescre
 if (S.launchScreen === 'blank') S.launchScreen = 'notes';
 if (typeof S.peekMode === 'undefined') S.peekMode = S.peek ? 'both' : 'off';
 S.lists.forEach(l => {
+  l.style = resolveListStyle(l);
   if (!l.force2 || !l.items.includes(l.force2)) l.force2 = l.items[1] || l.items[0] || '';
 });
 const save = () => {
@@ -1475,7 +1487,12 @@ function buildEntries(){
   if (activeFolder === 'trash') return entries;
   S.lists.forEach((l, i) => {
     const ord = getOrderForList(l);
-    const preview = ord.slice(0, 4).map((x, idx) => `${idx + 1}. ${x}`).join('  ');
+    const st = resolveListStyle(l);
+    const preview = st === 'numbered'
+      ? ord.slice(0, 4).map((x, idx) => `${idx + 1}. ${x}`).join('  ')
+      : st === 'bullet'
+        ? ord.slice(0, 4).map(x => `• ${x}`).join('  ')
+        : ord.slice(0, 4).join(', ');
     entries.push({ kind:'list', idx:i, title:l.name, time:fmtDay(i), preview, pinned:false });
   });
   if (S.decoysEnabled){
@@ -1744,11 +1761,16 @@ function openList(idx){
   const peekSuffix = showDatePeek ? ` · ${force1.slice(0, 2).toLowerCase()}${S.forceCount === 2 && force2 ? '/' + force2.slice(0, 2).toLowerCase() : ''}` : '';
   $('#noteDate').textContent = longDate(new Date(Date.now() - 1000 * 60 * 60 * (18 + idx * 7))) + peekSuffix;
   const hidden = S.mode === 'tap';
+  const st = resolveListStyle(list);
+  const listTag = st === 'numbered' ? 'ol' : 'ul';
   $('#noteBody').innerHTML =
     `<div class="note-title" id="noteTitle">${esc(list.name)}</div>` +
-    `<ol class="items ${hidden ? 'hiddenmode' : ''}" id="items">` +
-    order.map((v, i) => `<li data-i="${i}"><span class="n">${i + 1}.</span><span class="v ${hidden ? 'hid' : ''}">${esc(v)}</span></li>`).join('') +
-    `</ol>`;
+    `<${listTag} class="items ${st} ${hidden ? 'hiddenmode' : ''}" id="items">` +
+    order.map((v, i) => {
+      const marker = st === 'numbered' ? `<span class="n">${i + 1}.</span>` : (st === 'bullet' ? `<span class="n b">•</span>` : '');
+      return `<li data-i="${i}">${marker}<span class="v ${hidden ? 'hid' : ''}">${esc(v)}</span></li>`;
+    }).join('') +
+    `</${listTag}>`;
   $('#noteScroll').scrollTop = 0;
   show('note');
 }
@@ -1805,7 +1827,7 @@ $('#noteDoneBtn').addEventListener('click', () => {
 
 /* Tap-to-reveal */
 $('#noteBody').addEventListener('click', e => {
-  const li = e.target.closest('ol.hiddenmode li');
+  const li = e.target.closest('.items.hiddenmode li');
   if (!li || !perf) return;
   const i = +li.dataset.i;
   const v = li.querySelector('.v');
@@ -1853,7 +1875,11 @@ $('#backBtn').addEventListener('click', () => {
 
 $('#shareBtn').addEventListener('click', async () => {
   let title = S.labels.notes, text = '';
-  if (perf){ title = perf.list.name; text = perf.order.map((v, i) => `${i + 1}. ${v}`).join('\n'); }
+  if (perf){
+    title = perf.list.name;
+    const st = resolveListStyle(perf.list);
+    text = perf.order.map((v, i) => st === 'numbered' ? `${i + 1}. ${v}` : (st === 'bullet' ? `• ${v}` : v)).join('\n');
+  }
   else if (editingDecoyIdx >= 0 && S.decoys[editingDecoyIdx]){
     saveCurrentDecoy(); title = S.decoys[editingDecoyIdx].title; text = S.decoys[editingDecoyIdx].body;
   }
@@ -1957,7 +1983,11 @@ function renderSettings(){
   <div class="sec">
     <div class="lbl">Lists &amp; force items</div>
     <div class="cells">
-      ${S.lists.map((l, i) => `<button class="cell" data-edit="${i}"><span>${esc(l.name)}</span><span class="val">${esc(l.force)}${S.forceCount === 2 ? ' / ' + esc(l.force2) : ''} · ${l.items.length} ›</span></button>`).join('')}
+      ${S.lists.map((l, i) => {
+        const st = resolveListStyle(l);
+        const stTag = st === 'numbered' ? '' : ` · ${st}`;
+        return `<button class="cell" data-edit="${i}"><span>${esc(l.name)}</span><span class="val">${esc(l.force)}${S.forceCount === 2 ? ' / ' + esc(l.force2) : ''}${stTag} · ${l.items.length} ›</span></button>`;
+      }).join('')}
       <button class="cell act" id="addList">Add List</button>
     </div>
   </div>
@@ -1988,6 +2018,10 @@ function renderSettings(){
       <h3>3×4 Invisible Notes grid</h3>
       <div class="keymap"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>⌫</span><span>0</span><span>×</span></div>
       <p style="margin-top:8px">2 taps auto-arms (<code>01</code>–<code>99</code>, <code>00</code> = <code>100</code>). Bottom-left deletes; bottom-right (<code>×</code>) unlocks normal tapping without arming.</p>
+      <h3>JSON Import Format</h3>
+      <p>Import a <code>.json</code> file with <code>lists</code> (force lists) and/or <code>decoys</code> (regular notes):</p>
+      <p><code>{"lists":[{"name":"Words","style":"plain","force":"Apple","items":[...]}],"decoys":[{"title":"Todo","body":"Line 1\nLine 2","pinned":false}]}</code></p>
+      <p><code>style</code> can be <code>"numbered"</code> (default), <code>"plain"</code>, or <code>"bullet"</code> (<code>"numbered": false</code> also works).</p>
       <h3>Install</h3>
       <p>Safari › Share › <b>Add to Home Screen</b> (Android: Chrome › <b>Install app</b>). Works 100% offline.</p>
     </div>
@@ -1995,7 +2029,7 @@ function renderSettings(){
 
   <div class="sec" style="margin-bottom:34px">
     <div class="cells"><button class="cell danger" id="resetBtn">Reset to defaults</button></div>
-    <div class="foot" style="text-align:center;opacity:.6">Build v9 · Swipe-start Home Screen</div>
+    <div class="foot" style="text-align:center;opacity:.6">Build v10 · List styles &amp; JSON import</div>
   </div>`;
 
   $('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.m; save(); renderSettings(); };
@@ -2114,18 +2148,31 @@ function openIconMapper(){
   show('editor');
 }
 
+let edListStyle = 'numbered';
 function openListEditor(i){
   editorMode = 'list';
   editing = i;
-  const l = i >= 0 ? S.lists[i] : { name: '', items: [], force: '', force2: '' };
+  const l = i >= 0 ? S.lists[i] : { name: '', style: 'numbered', items: [], force: '', force2: '' };
+  edListStyle = resolveListStyle(l);
   $('#editorTitle').textContent = i >= 0 ? 'Edit List' : 'New List';
   $('#editorBody').innerHTML = `
     <div class="sec"><div class="lbl">Note title</div><input class="field" id="edName" value="${esc(l.name)}" placeholder="e.g. Things to Pack" autocomplete="off"></div>
+    <div class="sec"><div class="lbl">List style</div><div class="cells"><div class="cell" style="display:block"><div class="seg" id="edStyleSeg">
+      <button data-st="numbered" class="${edListStyle === 'numbered' ? 'on' : ''}">Numbered</button>
+      <button data-st="plain" class="${edListStyle === 'plain' ? 'on' : ''}">Plain</button>
+      <button data-st="bullet" class="${edListStyle === 'bullet' ? 'on' : ''}">Bullets</button>
+    </div></div></div></div>
     <div class="sec"><div class="lbl">Force item 1</div><select class="field" id="edForce1"></select></div>
     <div class="sec"><div class="lbl">Force item 2 (for 2-item mode)</div><select class="field" id="edForce2"></select></div>
     <div class="sec"><div class="lbl" id="edCount">Items (one per line)</div><textarea class="field" id="edItems" spellcheck="false" placeholder="One item per line">${esc(l.items.join('\n'))}</textarea>
       <div class="foot">Duplicates are removed when saved. Line count sets the range (e.g. 1–100).</div></div>
     ${i >= 0 && S.lists.length > 1 ? `<div class="sec" style="margin-bottom:30px"><div class="cells"><button class="cell danger" id="edDelete">Delete List</button></div></div>` : ''}`;
+
+  $('#edStyleSeg').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    edListStyle = b.dataset.st;
+    $('#edStyleSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  };
 
   const syncForce = () => {
     const items = cleanItems($('#edItems').value);
@@ -2206,7 +2253,7 @@ $('#editorSave').onclick = () => {
     if (items.length < 2){ toast('Add at least two items'); return; }
     const f1 = items.includes($('#edForce1').value) ? $('#edForce1').value : items[0];
     const f2 = items.includes($('#edForce2').value) ? $('#edForce2').value : (items[1] || items[0]);
-    const rec = { id: editing >= 0 ? S.lists[editing].id : 'l' + Date.now().toString(36), name, items, force: f1, force2: f2 };
+    const rec = { id: editing >= 0 ? S.lists[editing].id : 'l' + Date.now().toString(36), name, style: edListStyle, items, force: f1, force2: f2 };
     if (editing >= 0) S.lists[editing] = rec; else S.lists.push(rec);
   } else if (editorMode === 'decoys'){
     document.querySelectorAll('[data-dtitle]').forEach(el => {
@@ -2229,7 +2276,23 @@ $('#editorSave').onclick = () => {
 
 /* ---------------- Export / Import / Screenshot Uploads ---------------- */
 async function exportLists(){
-  const data = JSON.stringify({ app: 'forcebag', version: 3, lists: S.lists.map(({ name, items, force, force2 }) => ({ name, items, force, force2 })) }, null, 2);
+  const payload = {
+    app: 'forcebag',
+    version: 4,
+    lists: S.lists.map(({ name, style, items, force, force2 }) => ({
+      name,
+      style: resolveListStyle({ style }),
+      force,
+      force2,
+      items
+    })),
+    decoys: S.decoys.map(({ title, body, pinned }) => ({
+      title,
+      body,
+      pinned: !!pinned
+    }))
+  };
+  const data = JSON.stringify(payload, null, 2);
   const file = new File([data], 'force-bag-lists.json', { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })){
     try { await navigator.share({ files: [file], title: 'Force Bag lists' }); return; } catch(e) { if (e.name === 'AbortError') return; }
@@ -2244,14 +2307,29 @@ $('#importFile').addEventListener('change', async e => {
     const lists = (d.lists || []).filter(l => l && l.name && Array.isArray(l.items)).map(l => {
       const items = cleanItems(l.items.join('\n'));
       return {
-        id: 'l' + Math.random().toString(36).slice(2), name: String(l.name), items,
+        id: 'l' + Math.random().toString(36).slice(2),
+        name: String(l.name),
+        style: resolveListStyle(l),
+        items,
         force: items.includes(l.force) ? l.force : items[0],
         force2: items.includes(l.force2) ? l.force2 : (items[1] || items[0])
       };
     }).filter(l => l.items.length >= 2);
-    if (!lists.length) throw 0;
-    S.lists.push(...lists); save(); renderSettings(); toast(`Imported ${lists.length} list${lists.length > 1 ? 's' : ''}`);
-  } catch(err) { toast("That file doesn't contain any lists"); }
+    const decoys = (d.decoys || []).filter(x => x && (x.title || x.body)).map(x => ({
+      id: 'd' + Math.random().toString(36).slice(2),
+      title: String(x.title || 'Untitled'),
+      body: String(x.body || ''),
+      pinned: !!x.pinned
+    }));
+    if (!lists.length && !decoys.length) throw 0;
+    if (lists.length) S.lists.push(...lists);
+    if (decoys.length) S.decoys.push(...decoys);
+    save(); renderSettings();
+    const parts = [];
+    if (lists.length) parts.push(`${lists.length} list${lists.length > 1 ? 's' : ''}`);
+    if (decoys.length) parts.push(`${decoys.length} dummy note${decoys.length > 1 ? 's' : ''}`);
+    toast(`Imported ${parts.join(' and ')}`);
+  } catch(err) { toast("That file doesn't contain any lists or notes"); }
 });
 
 [1, 2, 3].forEach(n => {

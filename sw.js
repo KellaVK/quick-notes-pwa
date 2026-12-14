@@ -1,5 +1,5 @@
 // Offline-first service worker for the Notes (Digital Force Bag) PWA.
-const CACHE = 'forcebag-v9';
+const CACHE = 'forcebag-v10';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
