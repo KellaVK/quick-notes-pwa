@@ -1231,8 +1231,8 @@ function updatePracticeUI(){
   let hudMsg = '';
   if (S.practice && hsVisible){
     const combined = (hsD1 || hsD2) ? `${hsD1 || '–'}${hsD2 || '–'}` : '–';
-    if (hsPage === 0) hudMsg = `Page 1: Tap 1st digit (${hsD1 || '–'}), then slide ←`;
-    else if (hsPage === 1) hudMsg = `Page 2: Tap 2nd digit (${combined}), then slide ←`;
+    if (hsPage === 0) hudMsg = `Page 1: Swipe ← starting from 1st digit (${hsD1 || '–'})`;
+    else if (hsPage === 1) hudMsg = `Page 2: Swipe ← starting from 2nd digit (${combined})`;
     else hudMsg = `Page 3: Spectator taps Notes (${parseTwoDigits((hsD1 || '0') + (hsD2 || '0')) && (hsD1 || hsD2) ? parseTwoDigits((hsD1 || '0') + (hsD2 || '0')) : 'none'})`;
   } else if (S.practice && folderVisible && (inputActive || armed)){
     if (inputActive){
@@ -1406,28 +1406,31 @@ $('#homescreen').addEventListener('pointerup', e => {
 
   if (start.dragging || (ax > 42 && ax > ay)){
     const thresh = Math.min(60, start.w * 0.18);
-    if (dx < -thresh && hsPage < 2) goHsPage(hsPage + 1);
-    else if (dx > thresh && hsPage > 0) goHsPage(hsPage - 1);
-    else goHsPage(hsPage);
+    if (dx < -thresh && hsPage < 2){
+      const rect = $('#homescreen').getBoundingClientRect();
+      const xNorm = (start.x - rect.left) / rect.width;
+      const yNorm = (start.y - rect.top) / rect.height;
+      const pk = hsPage === 0 ? 'page1' : 'page2';
+      const hit = hsMatchDigitOrNotes(pk, xNorm, yNorm, rect, start.x, start.y);
+      if (hit && /^\d$/.test(hit)){
+        if (hsPage === 0) hsD1 = hit;
+        else if (hsPage === 1) hsD2 = hit;
+      }
+      goHsPage(hsPage + 1);
+    } else if (dx > thresh && hsPage > 0){
+      goHsPage(hsPage - 1);
+    } else {
+      goHsPage(hsPage);
+    }
     return;
   }
 
-  if (ax < 18 && ay < 18){
+  if (ax < 18 && ay < 18 && hsPage === 2){
     const rect = $('#homescreen').getBoundingClientRect();
     const xNorm = (start.x - rect.left) / rect.width;
     const yNorm = (start.y - rect.top) / rect.height;
-    const pk = hsPage === 0 ? 'page1' : (hsPage === 1 ? 'page2' : 'page3');
-    const hit = hsMatchDigitOrNotes(pk, xNorm, yNorm, rect, start.x, start.y);
-
-    if (hsPage === 2){
-      if (hit === 'notes') hsOpenNotesApp();
-      return;
-    }
-    if (hit && /^\d$/.test(hit)){
-      if (hsPage === 0) hsD1 = hit;
-      else if (hsPage === 1) hsD2 = hit;
-      updatePracticeUI();
-    }
+    const hit = hsMatchDigitOrNotes('page3', xNorm, yNorm, rect, start.x, start.y);
+    if (hit === 'notes') hsOpenNotesApp();
   }
 });
 $('#homescreen').addEventListener('pointercancel', () => {
@@ -1917,7 +1920,7 @@ function renderSettings(){
       <button class="cell act" id="mapIconsBtn"><span>Map app icons across 3 pages</span><span class="val">${m1}/${m2}/${m3 ? 'Notes' : '0'} ›</span></button>
       <button class="cell act" id="testHsBtn">Try 3-page Home Screen now</button>
     </div>
-    <div class="foot">Tap 1st digit on Page 1, slide left yourself to Page 2, tap 2nd digit (00 = 100), then slide left to Page 3. The spectator taps the Notes app on Page 3 to open Notes armed.</div>
+    <div class="foot">Start your thumb on the 1st digit app icon on Page 1 and swipe left in one smooth motion to Page 2, then start on the 2nd digit app icon (00 = 100) and swipe left to Page 3. The spectator taps the Notes app on Page 3 to open Notes armed.</div>
   </div>
 
   <div class="sec">
