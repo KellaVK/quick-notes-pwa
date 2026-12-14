@@ -1,5 +1,5 @@
 // Offline-first service worker for the Notes (Digital Force Bag) PWA.
-const CACHE = 'forcebag-v5';
+const CACHE = 'forcebag-v6';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,6 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
 
-  // Network-first for HTML/navigation so GitHub Pages updates arrive immediately when online, with offline cache fallback.
   if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     e.respondWith(
       fetch(e.request).then(res => {

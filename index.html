@@ -17,13 +17,10 @@
 <style>
 :root{
   --bg:#f2f2f7;
-  --bg-bar:rgba(242,242,247,.72);
   --paper:#ffffff;
-  --paper-bar:rgba(255,255,255,.72);
   --card:#ffffff;
   --text:#000000;
   --sub:#8e8e93;
-  --sub2:#8e8e93;
   --sep:rgba(60,60,67,.18);
   --accent:#e0a800;
   --accent-soft:rgba(224,168,0,.14);
@@ -35,8 +32,6 @@
   --sheet:#f2f2f7;
   --popover:rgba(255,255,255,.92);
   --shadow:0 12px 32px rgba(0,0,0,.14);
-  --key-bg:rgba(120,120,128,.16);
-  --key-active:rgba(120,120,128,.34);
   --target-size:24px;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
@@ -46,13 +41,10 @@
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#000000;
-    --bg-bar:rgba(0,0,0,.55);
     --paper:#000000;
-    --paper-bar:rgba(0,0,0,.55);
     --card:#1c1c1e;
     --text:#ffffff;
     --sub:#8e8e93;
-    --sub2:#8e8e93;
     --sep:rgba(84,84,88,.48);
     --accent:#ffd60a;
     --accent-soft:rgba(255,214,10,.16);
@@ -63,8 +55,6 @@
     --sheet:#000000;
     --popover:rgba(44,44,46,.94);
     --shadow:0 12px 36px rgba(0,0,0,.55);
-    --key-bg:rgba(255,255,255,.14);
-    --key-active:rgba(255,255,255,.30);
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -82,19 +72,12 @@ body{
   user-select:none;
   -webkit-touch-callout:none;
 }
-button{
-  font:inherit;
-  color:inherit;
-  background:none;
-  border:0;
-  padding:0;
-  cursor:pointer;
-}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--text)}
 h1,h2,h3{text-wrap:balance}
 p,li{text-wrap:pretty}
 
-/* Views & transitions */
+/* Views */
 .view{
   position:fixed;
   inset:0;
@@ -104,16 +87,15 @@ p,li{text-wrap:pretty}
   padding-top:env(safe-area-inset-top,0px);
   padding-left:env(safe-area-inset-left,0px);
   padding-right:env(safe-area-inset-right,0px);
-  transition:transform .3s cubic-bezier(.22,.82,.32,1), opacity .22s ease;
 }
 .view.hidden{display:none}
-.view.slide-in-right{animation:slideInRight .28s cubic-bezier(.22,.82,.32,1)}
-@keyframes slideInRight{from{transform:translateX(28%);opacity:.7}to{transform:translateX(0);opacity:1}}
+.view.app-launch{animation:appOpen .26s cubic-bezier(.22,.82,.32,1)}
+@keyframes appOpen{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){
-  .view,.view.slide-in-right{transition:none;animation:none}
+  .view.app-launch,.hs-track{animation:none!important;transition:none!important}
 }
 
-/* Top navigation bar (iOS 26 Liquid Glass floating pills) */
+/* Top navigation bar (iOS 26 Liquid Glass) */
 .bar{
   position:relative;
   z-index:5;
@@ -123,9 +105,6 @@ p,li{text-wrap:pretty}
   min-height:54px;
   padding:4px 16px;
   flex:none;
-}
-.bar.frosted{
-  background:transparent;
 }
 .glass-circle{
   width:42px;
@@ -159,11 +138,7 @@ p,li{text-wrap:pretty}
   padding:0 6px;
   color:var(--text);
 }
-.glass-pill .icon-btn{
-  min-width:38px;
-  min-height:38px;
-  padding:6px;
-}
+.glass-pill .icon-btn{min-width:38px;min-height:38px;padding:6px}
 .glass-circle svg,.glass-pill svg{
   width:20px;
   height:20px;
@@ -200,20 +175,7 @@ p,li{text-wrap:pretty}
   min-width:var(--target-size);
   padding:0 6px;
 }
-.link svg.back-chev{
-  width:13px;
-  height:21px;
-  fill:none;
-  stroke:var(--accent);
-  stroke-width:2.5;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-}
-.bar-actions{
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
+.bar-actions{display:flex;align-items:center;gap:8px}
 .icon-btn{
   display:inline-flex;
   align-items:center;
@@ -223,16 +185,6 @@ p,li{text-wrap:pretty}
   padding:6px;
   border-radius:999px;
 }
-.icon{
-  width:22px;
-  height:22px;
-  fill:none;
-  stroke:var(--text);
-  stroke-width:1.85;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-}
-.sheet .icon,.sheet .link{color:var(--accent)}
 
 /* Scroll region */
 .scroll{
@@ -243,7 +195,6 @@ p,li{text-wrap:pretty}
   padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));
 }
 #folder.input-armed .scroll{touch-action:none}
-#folder.input-armed .bottom-float .search-pill{pointer-events:none}
 
 /* Large Title & Subtitle Count */
 h1.big{
@@ -261,7 +212,7 @@ h1.big{
 }
 .sub-count .peek-num{
   color:var(--sub);
-  opacity:.65;
+  opacity:.68;
   font-size:13px;
   margin-left:6px;
 }
@@ -367,10 +318,7 @@ h1.big{
   gap:6px;
   padding:0 10px;
 }
-.note-tools-pill .icon-btn{
-  min-width:38px;
-  min-height:38px;
-}
+.note-tools-pill .icon-btn{min-width:38px;min-height:38px}
 .note-tools-pill svg{
   width:21px;
   height:21px;
@@ -413,20 +361,12 @@ h1.big{
   width:100%;
   text-align:left;
   padding:11px 16px 11px 0;
-  margin-left:24px;
+  margin-left:20px;
   border-bottom:.5px solid var(--sep);
   min-height:44px;
 }
 .row:last-child{border-bottom:0}
 .row:active{opacity:.6}
-.row .lock-badge{
-  position:absolute;
-  left:-16px;
-  top:14px;
-  width:11px;
-  height:13px;
-  fill:var(--sub);
-}
 .row .t{
   font-size:17px;
   font-weight:600;
@@ -445,7 +385,7 @@ h1.big{
   text-overflow:ellipsis;
   padding-right:20px;
 }
-.row .s b{color:var(--sub2);font-weight:400}
+.row .s b{color:var(--sub);font-weight:400}
 .row .f-tag{
   display:flex;
   align-items:center;
@@ -478,7 +418,7 @@ h1.big{
   margin-left:0;
   border-bottom:0;
   background:var(--card);
-  border-radius:12px;
+  border-radius:16px;
   padding:12px;
   display:flex;
   flex-direction:column;
@@ -509,90 +449,35 @@ h1.big{
   width:100%;
   text-align:left;
   padding:11px 16px 11px 0;
-  margin-left:16px;
+  margin-left:18px;
   border-bottom:.5px solid var(--sep);
   min-height:46px;
 }
 .folder-row:last-child{border-bottom:0}
 .folder-row:active{opacity:.6}
-.folder-left{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  font-size:17px;
-  min-width:0;
-}
+.folder-left{display:flex;align-items:center;gap:12px;font-size:17px;min-width:0}
 .folder-left svg{
-  width:22px;
-  height:22px;
-  stroke:var(--accent);
-  fill:none;
-  stroke-width:1.7;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  flex:none;
+  width:22px;height:22px;stroke:var(--accent);fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;
 }
 .folder-right{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  color:var(--sub);
-  font-size:17px;
-  padding-right:16px;
-  font-variant-numeric:tabular-nums;
+  display:flex;align-items:center;gap:8px;color:var(--sub);
+  font-size:17px;padding-right:16px;font-variant-numeric:tabular-nums;
 }
 .folder-right .rc{font-size:15px;opacity:.7}
 
-/* Bottom frosted toolbar */
-.bottom{
-  position:fixed;
-  left:0;
-  right:0;
-  bottom:0;
-  z-index:6;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:6px max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(14px,env(safe-area-inset-left,0px));
-  background:var(--bg-bar);
-  backdrop-filter:saturate(180%) blur(20px);
-  -webkit-backdrop-filter:saturate(180%) blur(20px);
-  border-top:.5px solid var(--sep);
-  font-size:11px;
-  color:var(--text);
-}
-.bottom .count{
-  flex:1;
-  text-align:center;
-  font-size:11.5px;
-  font-weight:400;
-  letter-spacing:.01em;
-  font-variant-numeric:tabular-nums;
-}
-.bottom .peek-num{
-  color:var(--sub);
-  opacity:.65;
-  font-size:11px;
-  margin-left:5px;
-}
-
 /* Popover menu */
-.pop-backdrop{
-  position:fixed;
-  inset:0;
-  z-index:30;
-  display:none;
-}
+.pop-backdrop{position:fixed;inset:0;z-index:30;display:none}
 .pop-backdrop.open{display:block}
 .popover{
   position:fixed;
-  top:calc(env(safe-area-inset-top,0px) + 46px);
-  right:14px;
-  width:236px;
+  top:calc(env(safe-area-inset-top,0px) + 54px);
+  right:16px;
+  width:230px;
   background:var(--popover);
   backdrop-filter:blur(28px);
   -webkit-backdrop-filter:blur(28px);
-  border-radius:14px;
+  border-radius:16px;
   box-shadow:var(--shadow);
   overflow:hidden;
   border:.5px solid var(--sep);
@@ -613,8 +498,7 @@ h1.big{
 
 /* Note view */
 #note{background:var(--paper)}
-#note .bar{background:var(--paper-bar)}
-#note .scroll{padding:0 20px calc(80px + env(safe-area-inset-bottom,0px))}
+#note .scroll{padding:0 20px calc(88px + env(safe-area-inset-bottom,0px))}
 .date{
   text-align:center;
   color:var(--sub);
@@ -639,11 +523,7 @@ ol.items{
   font-size:17px;
   line-height:1.58;
 }
-ol.items li{
-  display:flex;
-  gap:8px;
-  padding:1px 0;
-}
+ol.items li{display:flex;gap:8px;padding:1px 0}
 ol.items li .n{
   min-width:2.1em;
   text-align:right;
@@ -664,119 +544,7 @@ ol.items.hiddenmode li{cursor:pointer}
   white-space:pre-wrap;
 }
 
-/* Interactive iOS Checklist Decoy */
-.checklist{margin-top:6px}
-.chk-row{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  width:100%;
-  text-align:left;
-  padding:8px 0;
-  font-size:17px;
-  min-height:44px;
-}
-.chk-circle{
-  width:22px;
-  height:22px;
-  border-radius:50%;
-  border:1.8px solid var(--sub);
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  transition:.15s;
-}
-.chk-row.checked .chk-circle{
-  border-color:var(--accent);
-  background:var(--accent);
-  color:#fff;
-}
-.chk-row.checked .chk-txt{
-  color:var(--sub);
-  text-decoration:line-through;
-}
-
-/* Authentic iOS Locked Note Passcode Screen */
-.lock-screen{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  padding:20px 16px 32px;
-  min-height:calc(100vh - 110px);
-  text-align:center;
-}
-.lock-icon{
-  width:42px;
-  height:42px;
-  stroke:var(--accent);
-  fill:none;
-  stroke-width:1.8;
-  margin-bottom:10px;
-}
-.lock-title{
-  font-size:21px;
-  font-weight:700;
-  margin:0 0 4px;
-}
-.lock-sub{
-  font-size:14px;
-  color:var(--sub);
-  margin:0 0 18px;
-}
-.pin-dots{
-  display:flex;
-  gap:14px;
-  justify-content:center;
-  min-height:18px;
-  margin-bottom:24px;
-}
-.pin-dot{
-  width:13px;
-  height:13px;
-  border-radius:50%;
-  border:1.5px solid var(--text);
-  transition:.12s;
-}
-.pin-dot.filled{background:var(--text)}
-.pin-pad{
-  display:grid;
-  grid-template-columns:repeat(3,74px);
-  gap:14px 20px;
-  justify-content:center;
-}
-.pin-key{
-  width:74px;
-  height:74px;
-  border-radius:50%;
-  background:var(--key-bg);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  font-size:28px;
-  font-weight:400;
-  line-height:1;
-  transition:background .1s;
-}
-.pin-key:active{background:var(--key-active)}
-.pin-key small{
-  font-size:9px;
-  letter-spacing:1.4px;
-  font-weight:600;
-  margin-top:3px;
-  opacity:.78;
-}
-.pin-key.plain{
-  background:transparent;
-  font-size:15px;
-  font-weight:500;
-  color:var(--accent);
-}
-.pin-key.plain:active{opacity:.55;background:transparent}
-
-/* Home Screen Screenshot View */
+/* Home Screen 3-Page Screenshot View */
 #homescreen{
   padding-top:0;
   background:#000;
@@ -855,18 +623,13 @@ ol.items.hiddenmode li{cursor:pointer}
   gap:7px;
   pointer-events:none;
 }
-.hs-dots span{
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:rgba(255,255,255,.35);
-}
+.hs-dots span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}
 .hs-dots span.on{background:#fff}
 
 /* Practice & Mapper Overlays */
 .practice-grid{
   position:fixed;
-  inset:calc(env(safe-area-inset-top,0px) + 44px) 0 calc(env(safe-area-inset-bottom,0px) + 50px) 0;
+  inset:calc(env(safe-area-inset-top,0px) + 54px) 0 calc(env(safe-area-inset-bottom,0px) + 64px) 0;
   z-index:20;
   pointer-events:none;
   display:none;
@@ -881,20 +644,16 @@ ol.items.hiddenmode li{cursor:pointer}
   justify-content:center;
   font-size:22px;
   font-weight:700;
-  color:rgba(224,168,0,.4);
+  color:rgba(224,168,0,.42);
 }
-.hs-badges{
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-}
+.hs-badges{position:absolute;inset:0;pointer-events:none}
 .hs-badge{
   position:absolute;
   transform:translate(-50%,-50%);
   width:30px;
   height:30px;
   border-radius:50%;
-  background:rgba(224,168,0,.9);
+  background:rgba(224,168,0,.92);
   color:#000;
   font-weight:700;
   font-size:13px;
@@ -907,18 +666,18 @@ ol.items.hiddenmode li{cursor:pointer}
   background:#34c759;
   color:#fff;
   width:auto;
-  padding:0 9px;
+  padding:0 10px;
   border-radius:999px;
   font-size:11px;
 }
 .practice-hud{
   position:fixed;
   left:50%;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 56px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 66px);
   transform:translateX(-50%);
   z-index:22;
   pointer-events:none;
-  background:rgba(0,0,0,.78);
+  background:rgba(0,0,0,.8);
   color:#ffd60a;
   font-size:12.5px;
   font-weight:600;
@@ -931,15 +690,8 @@ ol.items.hiddenmode li{cursor:pointer}
 .practice-hud.on{display:block}
 
 /* Visual Home Screen Icon Mapper */
-.mapper-wrap{
-  padding:12px 16px 36px;
-}
-.mapper-pal{
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  margin-bottom:12px;
-}
+.mapper-wrap{padding:12px 16px 36px}
+.mapper-pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .mapper-pal button{
   min-width:44px;
   min-height:38px;
@@ -950,11 +702,7 @@ ol.items.hiddenmode li{cursor:pointer}
   font-weight:600;
   border:1.5px solid transparent;
 }
-.mapper-pal button.on{
-  border-color:var(--accent);
-  background:var(--accent-soft);
-  color:var(--accent);
-}
+.mapper-pal button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .mapper-stage{
   position:relative;
   width:100%;
@@ -967,42 +715,13 @@ ol.items.hiddenmode li{cursor:pointer}
   border:1px solid var(--sep);
   touch-action:none;
 }
-.mapper-stage img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  display:block;
-  pointer-events:none;
-}
-
-/* Blank / Wallpaper screen */
-#blank{
-  background:var(--bg);
-  background-size:cover;
-  background-position:center;
-  touch-action:none;
-  padding:0;
-}
-#blankPractice{
-  position:absolute;
-  left:0;
-  right:0;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
-  text-align:center;
-  font-size:13px;
-  color:var(--sub);
-  opacity:.7;
-  font-variant-numeric:tabular-nums;
-  pointer-events:none;
-}
-#folder.fadein{animation:fadein .26s ease-out}
-@keyframes fadein{from{opacity:0}to{opacity:1}}
+.mapper-stage img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 
 /* Sheets (Settings & Editors) */
 .sheet{background:var(--sheet);z-index:25}
 .sheet .bar{
   border-bottom:.5px solid var(--sep);
-  background:var(--bg-bar);
+  background:var(--glass);
   backdrop-filter:saturate(180%) blur(20px);
   -webkit-backdrop-filter:saturate(180%) blur(20px);
   padding:0 12px;
@@ -1016,13 +735,8 @@ ol.items.hiddenmode li{cursor:pointer}
   letter-spacing:.3px;
   margin:0 16px 6px;
 }
-.sec > .foot{
-  font-size:13px;
-  color:var(--sub);
-  margin:6px 16px 0;
-  line-height:1.4;
-}
-.cells{border-radius:12px;overflow:hidden}
+.sec > .foot{font-size:13px;color:var(--sub);margin:6px 16px 0;line-height:1.4}
+.cells{border-radius:14px;overflow:hidden}
 .cell{
   display:flex;
   align-items:center;
@@ -1039,8 +753,8 @@ ol.items.hiddenmode li{cursor:pointer}
 .cells .cell:last-child{border-bottom:0}
 .cell .val{
   color:var(--sub);
-  font-size:16px;
-  max-width:54%;
+  font-size:15px;
+  max-width:52%;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
@@ -1054,133 +768,49 @@ ol.items.hiddenmode li{cursor:pointer}
   padding:2px;
   width:100%;
 }
-.seg button{
-  flex:1;
-  padding:7px 6px;
-  border-radius:7px;
-  font-size:14px;
-  font-weight:500;
-  min-height:32px;
-}
-.seg button.on{
-  background:var(--card);
-  box-shadow:0 1px 3px rgba(0,0,0,.15);
-}
-.sw{
-  position:relative;
-  width:51px;
-  height:31px;
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-}
+.seg button{flex:1;padding:7px 6px;border-radius:7px;font-size:14px;font-weight:500;min-height:32px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.sw{position:relative;width:51px;height:31px;flex:none;display:inline-flex;align-items:center}
 .sw input{opacity:0;width:0;height:0;position:absolute}
-.sw span{
-  position:absolute;
-  inset:0;
-  border-radius:31px;
-  background:var(--field);
-  transition:.2s;
-}
+.sw span{position:absolute;inset:0;border-radius:31px;background:var(--field);transition:.2s}
 .sw span::after{
-  content:"";
-  position:absolute;
-  left:2px;
-  top:2px;
-  width:27px;
-  height:27px;
-  border-radius:50%;
-  background:#fff;
-  box-shadow:0 2px 4px rgba(0,0,0,.25);
-  transition:.2s;
+  content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;
+  border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:.2s;
 }
 .sw input:checked + span{background:#34c759}
 .sw input:checked + span::after{transform:translateX(20px)}
 .field{
-  width:100%;
-  border:0;
-  background:var(--card);
-  padding:12px 16px;
-  font-size:17px;
-  outline:none;
-  border-radius:12px;
-  -webkit-user-select:text;
-  user-select:text;
-  min-height:44px;
+  width:100%;border:0;background:var(--card);padding:12px 16px;
+  font-size:17px;outline:none;border-radius:14px;-webkit-user-select:text;user-select:text;min-height:44px;
 }
-textarea.field{
-  min-height:240px;
-  line-height:1.45;
-  resize:vertical;
-  font-size:16px;
-}
+textarea.field{min-height:240px;line-height:1.45;resize:vertical;font-size:16px}
 select.field{appearance:none;-webkit-appearance:none}
-.help{
-  background:var(--card);
-  border-radius:12px;
-  padding:14px 16px;
-  font-size:15px;
-  line-height:1.5;
-}
+.help{background:var(--card);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.5}
 .help h3{font-size:16px;margin:14px 0 4px}
 .help h3:first-child{margin-top:0}
 .help p,.help ol{margin:0 0 8px}
 .help ol{padding-left:20px}
-.help code{
-  background:var(--field);
-  padding:1px 6px;
-  border-radius:5px;
-  font-size:14px;
-}
-.keymap{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:4px;
-  margin-top:8px;
-  max-width:220px;
-}
-.keymap span{
-  background:var(--field);
-  border-radius:6px;
-  text-align:center;
-  padding:6px 0;
-  font-size:14px;
-  font-weight:600;
-}
+.help code{background:var(--field);padding:1px 6px;border-radius:5px;font-size:14px}
+.keymap{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;max-width:220px}
+.keymap span{background:var(--field);border-radius:6px;text-align:center;padding:6px 0;font-size:14px;font-weight:600}
 .toast{
-  position:fixed;
-  left:50%;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 74px);
-  transform:translateX(-50%);
-  background:rgba(0,0,0,.84);
-  color:#fff;
-  padding:10px 16px;
-  border-radius:12px;
-  font-size:14px;
-  opacity:0;
-  transition:opacity .25s;
-  pointer-events:none;
-  z-index:50;
-  max-width:86vw;
-  text-align:center;
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);
+  transform:translateX(-50%);background:rgba(0,0,0,.84);color:#fff;padding:10px 16px;
+  border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;
+  z-index:50;max-width:86vw;text-align:center;
 }
 .toast.show{opacity:1}
 </style>
 </head>
 <body>
 
-<!-- ============ HOME SCREEN SCREENSHOT INPUT VIEW ============ -->
+<!-- ============ HOME SCREEN 3-PAGE INPUT VIEW ============ -->
 <section id="homescreen" class="view hidden" aria-label="Home Screen">
   <div class="hs-track" id="hsTrack"></div>
   <div class="hs-dots" id="hsDots"></div>
 </section>
 
-<!-- ============ OPTIONAL BLANK / WALLPAPER LAUNCH SCREEN ============ -->
-<section id="blank" class="view hidden" aria-hidden="true">
-  <div id="blankPractice"></div>
-</section>
-
-<!-- ============ FOLDERS VIEW (iOS 26 Notes root) ============ -->
+<!-- ============ FOLDERS VIEW ============ -->
 <section id="folders" class="view hidden">
   <div class="bar">
     <span style="width:42px"></span>
@@ -1229,9 +859,9 @@ select.field{appearance:none;-webkit-appearance:none}
   </div>
 </section>
 
-<!-- ============ NOTE SELECTION SCREEN (iOS 26 Notes) ============ -->
+<!-- ============ NOTE SELECTION SCREEN ============ -->
 <section id="folder" class="view">
-  <div class="bar frosted">
+  <div class="bar">
     <button class="glass-circle" id="foldersBtn" aria-label="Folders">
       <svg viewBox="0 0 12 20" aria-hidden="true" style="width:12px;height:18px"><path d="M10 2L2 10l8 8" stroke-width="2.2"/></svg>
     </button>
@@ -1263,27 +893,27 @@ select.field{appearance:none;-webkit-appearance:none}
   </div>
 </section>
 
-<!-- Practice mode invisible-keypad visual guide -->
+<!-- Practice mode visual guides -->
 <div class="practice-grid" id="practiceGrid" aria-hidden="true">
   <span>1</span><span>2</span><span>3</span>
   <span>4</span><span>5</span><span>6</span>
   <span>7</span><span>8</span><span>9</span>
-  <span>⌫</span><span>0</span><span>→</span>
+  <span>⌫</span><span>0</span><span>×</span>
 </div>
 <div class="practice-hud" id="practiceHud" aria-hidden="true"></div>
 
 <!-- Authentic iOS Notes ••• Popover -->
 <div class="pop-backdrop" id="popBackdrop">
   <div class="popover" role="menu">
-    <button class="pop-item" id="popViewMode"><span>View as Gallery</span><span id="popViewIcon"></span></button>
+    <button class="pop-item" id="popViewMode"><span>View as Gallery</span></button>
     <button class="pop-item" id="popSort"><span>Sort by Date Edited</span><span id="popSortVal" style="color:var(--sub);font-size:14px"></span></button>
     <button class="pop-item" id="popSelect"><span>Select Notes</span></button>
   </div>
 </div>
 
-<!-- ============ NOTE DETAIL VIEW (iOS 26 Notes) ============ -->
+<!-- ============ NOTE DETAIL VIEW ============ -->
 <section id="note" class="view hidden">
-  <div class="bar frosted">
+  <div class="bar">
     <button class="glass-circle" id="backBtn" aria-label="Back to Notes">
       <svg viewBox="0 0 12 20" aria-hidden="true" style="width:12px;height:18px"><path d="M10 2L2 10l8 8" stroke-width="2.2"/></svg>
     </button>
@@ -1335,7 +965,7 @@ select.field{appearance:none;-webkit-appearance:none}
   <div class="scroll" id="settingsBody"></div>
 </section>
 
-<!-- ============ SUB-EDITOR (Lists, Decoys, Languages, Home Screen Mapper) ============ -->
+<!-- ============ SUB-EDITOR ============ -->
 <section id="editor" class="view sheet hidden">
   <div class="bar">
     <button class="link" id="editorCancel">Cancel</button>
@@ -1347,14 +977,14 @@ select.field{appearance:none;-webkit-appearance:none}
 
 <div class="toast" id="toast"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
-<input type="file" id="wallFile" accept="image/*" hidden>
 <input type="file" id="hsFile1" accept="image/*" hidden>
 <input type="file" id="hsFile2" accept="image/*" hidden>
+<input type="file" id="hsFile3" accept="image/*" hidden>
 
 <script>
 'use strict';
 
-const STORE = 'forcebag.v2';
+const STORE = 'forcebag.v3';
 
 const DEFAULT_LISTS = [
   {
@@ -1390,13 +1020,30 @@ const DEFAULT_LISTS = [
       'Singapore','Slovakia','Slovenia','South Africa','South Korea','Spain','Sri Lanka','Sweden','Switzerland','Tanzania',
       'Thailand','Tonga','Tunisia','Turkey','Uganda','Ukraine','Uruguay','Vietnam','Wales','Zambia'
     ]
+  },
+  {
+    name: 'Movies to Watch',
+    force: 'Inception',
+    force2: 'Arrival',
+    items: [
+      '12 Angry Men','Alien','Amadeus','Amelie','American Beauty','Apocalypse Now','Arrival','Avatar','Back to the Future','Bambi',
+      'Batman Begins','Before Sunrise','Blade Runner','Casablanca','Chinatown','Cinema Paradiso','Citizen Kane','City of God','Clueless','Coco',
+      'Die Hard','Do the Right Thing','Donnie Darko','Dr. Strangelove','Dune','E.T.','Eternal Sunshine','Fargo','Fight Club','Finding Nemo',
+      'Forrest Gump','Frozen','Get Out','Ghostbusters','Gladiator','Goodfellas','Gravity','Groundhog Day','Heat','Her',
+      'Inception','Indiana Jones','Inside Out','Interstellar','It Happened One Night','Jaws','Jurassic Park','Knives Out','La La Land','Lady Bird',
+      'Lawrence of Arabia','Little Women','Logan','Mad Max: Fury Road','Memento','Metropolis','Moonlight','No Country for Old Men','North by Northwest','Oldboy',
+      'Parasite','Portrait of a Lady','Princess Mononoke','Psycho','Pulp Fiction','Raging Bull','Ratatouille','Rear Window','Rocky','Roman Holiday',
+      'Saving Private Ryan','Scarface','Schindler’s List','Se7en','Seven Samurai','Shawshank Redemption','Singin’ in the Rain','Social Network','Some Like It Hot','Spirited Away',
+      'Spotlight','Stand by Me','Star Wars','Sunset Boulevard','Taxi Driver','The Apartment','The Big Lebowski','The Dark Knight','The Godfather','The Grand Budapest Hotel',
+      'The Lion King','The Matrix','The Prestige','The Shining','The Silence of the Lambs','The Truman Show','Toy Story','Up','Vertigo','Whiplash'
+    ]
   }
 ];
 
 const DEFAULT_DECOYS = [
-  { id: 'd1', title: 'Groceries', body: 'Milk\nEggs\nSourdough\nSpinach\nCoffee beans\nCherry tomatoes\nOlive oil\nBananas\nButter\nAvocados', pinned: true, checklist: true },
-  { id: 'd2', title: 'Gift ideas', body: 'Mum – cashmere scarf\nDad – noise-cancelling headphones\nSam – Catan expansion', pinned: false, checklist: false },
-  { id: 'd3', title: 'Wi-Fi & Door', body: 'Guest network: Home-Guest\nBuilding code: #4812', pinned: false, checklist: false }
+  { id: 'd1', title: 'Groceries', body: 'Milk\nEggs\nSourdough\nSpinach\nCoffee beans\nCherry tomatoes\nOlive oil', pinned: true },
+  { id: 'd2', title: 'Gift ideas', body: 'Mum – cashmere scarf\nDad – noise-cancelling headphones\nSam – Catan expansion', pinned: false },
+  { id: 'd3', title: 'Wi-Fi & Door', body: 'Guest network: Home-Guest\nBuilding code: #4812', pinned: false }
 ];
 
 const DEFAULT_LABELS = {
@@ -1425,22 +1072,19 @@ function defaults(){
     labels: { ...DEFAULT_LABELS },
     mode: 'number',              // 'number' | 'tap'
     forceCount: 1,               // 1 | 2
-    launchScreen: 'notes',       // 'notes' | 'homescreen' | 'blank'
-    inputStyle: 'keypad',        // 'keypad' | 'swipe' | 'off'
-    armFingers: 2,               // 2 | 3
-    searchInput: true,           // Search bar accepts digits & QWERTY top-row (q=1..p=0)
-    qwertyMask: true,            // q=1 w=2 e=3 r=4 t=5 y=6 u=7 i=8 o=9 p=0
-    lockedNoteInput: false,      // Show authentic "This Note is Locked" passcode if unarmed
-    checklistInput: false,       // Decoy checklists record tapped line numbers (1..9, 10=0)
+    launchScreen: 'notes',       // 'notes' | 'homescreen'
+    notesKeypad: true,           // Invisible 3x4 auto-arming keypad on Notes landing screen
+    qwertySearch: true,          // QWERTY top-row (q=1..p=0) + numeric Search input
     homescreen: {
       page1: '',
       page2: '',
-      twoPages: false,
-      mode: 'grid',              // 'grid' (3x4) | 'icons' (custom tapped app hotspots)
-      map: {}                    // { page1: { '1':{x,y}, ... 'notes':{x,y} }, page2: {...} }
+      page3: '',
+      map: { page1: {}, page2: {}, page3: {} }
     },
-    peek: false,
-    wallpaper: '',
+    freezeOrder: true,           // Keep order frozen once revealed until reset / leaving app
+    peekMode: 'off',             // 'off' | 'date' | 'count' | 'both'
+    shuffle: true,
+    decoysEnabled: true,
     practice: false,
     gallery: false,
     sortBy: 'date',
@@ -1450,22 +1094,22 @@ function defaults(){
 
 let S;
 try {
-  S = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem('forcebag.v1'));
+  S = JSON.parse(localStorage.getItem(STORE)) || JSON.parse(localStorage.getItem('forcebag.v2')) || JSON.parse(localStorage.getItem('forcebag.v1'));
 } catch(e) { S = null; }
 if (!S || !Array.isArray(S.lists)) S = defaults();
 S = Object.assign(defaults(), S);
 if (!Array.isArray(S.decoys)) S.decoys = defaults().decoys;
 S.labels = Object.assign({}, DEFAULT_LABELS, S.labels || {});
 S.homescreen = Object.assign(defaults().homescreen, S.homescreen || {});
-S.homescreen.map = Object.assign({ page1: {}, page2: {} }, S.homescreen.map || {});
-if (typeof S.decoysEnabled === 'undefined') S.decoysEnabled = typeof S.decoys === 'boolean' ? S.decoys : true;
-if (S.startBlank && !S.launchScreen) S.launchScreen = 'blank';
+S.homescreen.map = Object.assign({ page1: {}, page2: {}, page3: {} }, S.homescreen.map || {});
+if (S.launchScreen === 'blank') S.launchScreen = 'notes';
+if (typeof S.peekMode === 'undefined') S.peekMode = S.peek ? 'both' : 'off';
 S.lists.forEach(l => {
   if (!l.force2 || !l.items.includes(l.force2)) l.force2 = l.items[1] || l.items[0] || '';
 });
 const save = () => {
   try { localStorage.setItem(STORE, JSON.stringify(S)); }
-  catch(e) { toast('Storage full — try a smaller screenshot'); }
+  catch(e) { toast('Storage full — try smaller screenshots'); }
 };
 
 const $ = s => document.querySelector(s);
@@ -1500,9 +1144,14 @@ function fmtDay(offset){
 function longDate(d){
   return d.toLocaleDateString([], { month:'long', day:'numeric', year:'numeric' }) + ' at ' + fmtTime(d);
 }
+function parseTwoDigits(s){
+  if (!s) return null;
+  if (s === '00') return 100;
+  const n = parseInt(s, 10);
+  return n > 0 ? n : null;
+}
 
-/* Compress uploaded screenshot/wallpaper cleanly for localStorage */
-function compressImageFile(file, maxW = 900, quality = 0.82){
+function compressImageFile(file, maxW = 900, quality = 0.80){
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
@@ -1539,40 +1188,33 @@ function applyLabels(){
   $('#folderSearch').placeholder = L.search;
 }
 
-/* ---------------- Secret Input State ---------------- */
-let code = { p1: '', p2: '', stage: 0 };
-let armed = null;
+/* ---------------- Shared State ---------------- */
+let digits = '';           // Notes keypad digits (2 digits in 1-item mode, 4 in 2-item mode)
+let hsDigits = '';         // Home Screen digits (Page 1 = 1st digit, Page 2 = 2nd digit)
+let armed = null;          // { p1, p2, text }
 let inputActive = false;
 let activeFolder = 'notes';
-let pendingOrders = new Map();
+let pendingOrders = new Map(); // listId -> order
+let frozenResults = new Map(); // listId -> exact revealed order (if S.freezeOrder)
 
-function resetCode(){
-  code = { p1: '', p2: '', stage: 0 };
-  updatePracticeUI();
-  updateCountFooter();
+function resetPerformanceState(){
+  pendingOrders.clear();
+  frozenResults.clear();
+  armed = null;
+  digits = '';
+  hsDigits = '';
 }
-function enterFolderScreen({ armInput = true, refreshOrders = true, slide = false } = {}){
-  if (refreshOrders) pendingOrders.clear();
+
+function enterFolderScreen({ armInput = true, refreshOrders = true, launchAnim = false } = {}){
+  if (refreshOrders && !S.freezeOrder) pendingOrders.clear();
   $('#search').value = '';
   $('#searchWrap').classList.remove('has-val');
-  if (!armed) resetCode();
-  // Never steal taps with the invisible keypad if a number is already armed (e.g. from Home Screen or Checklist)
-  inputActive = (S.inputStyle === 'keypad' && armInput && !armed && activeFolder !== 'trash');
+  digits = '';
+  inputActive = (S.notesKeypad && armInput && !armed && activeFolder !== 'trash');
   $('#folder').classList.toggle('input-armed', inputActive);
-  $('#folder').classList.toggle('slide-in-right', !!slide);
+  $('#folder').classList.toggle('app-launch', !!launchAnim);
   renderFolder();
   show('folder');
-}
-function commitFolderCode(){
-  const p1 = parseInt(code.p1, 10);
-  const p2 = parseInt(code.p2, 10);
-  if (p1 > 0 || p2 > 0){
-    armed = { p1: p1 > 0 ? p1 : null, p2: p2 > 0 ? p2 : null, text: '' };
-  }
-  inputActive = false;
-  $('#folder').classList.remove('input-armed');
-  updatePracticeUI();
-  updateCountFooter();
 }
 
 function updatePracticeUI(){
@@ -1586,27 +1228,22 @@ function updatePracticeUI(){
   const hud = $('#practiceHud');
   let hudMsg = '';
   if (S.practice && hsVisible){
-    const a = code.p1 || '–';
-    const b = code.stage ? (' → ' + (code.p2 || '–')) : '';
-    hudMsg = `Home Input: ${a}${b} (tap Notes or swipe ←)`;
+    if (hsPage === 0) hudMsg = `Page 1: Tap 1st digit (${hsDigits || '–'})`;
+    else if (hsPage === 1) hudMsg = `Page 2: Tap 2nd digit (${hsDigits || '–'} → _)`;
+    else hudMsg = `Page 3: Spectator taps Notes (${parseTwoDigits(hsDigits) || 'none'})`;
   } else if (S.practice && folderVisible && (inputActive || armed)){
     if (inputActive){
-      const a = code.p1 || '–';
-      const b = code.stage ? (' → ' + (code.p2 || '–')) : '';
-      hudMsg = `Keypad: ${a}${b} (swipe ↑ to open)`;
+      const need = S.forceCount === 2 ? 4 : 2;
+      hudMsg = `Keypad (${digits.length}/${need}): ${digits || '–'} (00=100)`;
     } else if (armed){
-      hudMsg = `Armed: ${armed.p1 || '–'}${armed.p2 ? ' / ' + armed.p2 : ''} (tap note)`;
+      hudMsg = `Armed: ${armed.p1 || '–'}${armed.p2 ? ' & ' + armed.p2 : ''} (tap note)`;
     }
   }
   hud.textContent = hudMsg;
   hud.classList.toggle('on', !!hudMsg);
-
-  if ($('#blankPractice')){
-    $('#blankPractice').textContent = S.practice ? (code.p1 || '–') + (code.stage ? ' / ' + (code.p2 || '–') : '') : '';
-  }
 }
 
-/* ---------------- Keypad Hit-Test ---------------- */
+/* ---------------- Invisible Notes Landing Keypad (Auto-Arm, Zero Swipe!) ---------------- */
 function keypadRect(){
   const scrollR = $('#folderScroll').getBoundingClientRect();
   const botR = $('#folderBottom').getBoundingClientRect();
@@ -1620,23 +1257,43 @@ function keypadRect(){
 function keyFromPoint(rect, x, y){
   const col = Math.min(2, Math.max(0, Math.floor((x - rect.left) / (rect.width / 3))));
   const row = Math.min(3, Math.max(0, Math.floor((y - rect.top) / (rect.height / 4))));
-  return [['1','2','3'],['4','5','6'],['7','8','9'],['del','0','next']][row][col];
+  return [['1','2','3'],['4','5','6'],['7','8','9'],['del','0','cancel']][row][col];
 }
-function handleKeypadTap(k){
-  const field = code.stage ? 'p2' : 'p1';
+function handleNotesKeypadTap(k){
+  if (k === 'cancel'){
+    digits = '';
+    inputActive = false;
+    $('#folder').classList.remove('input-armed');
+    updatePracticeUI();
+    updateCountFooter();
+    return;
+  }
   if (k === 'del'){
-    if (code.stage && !code.p2){ code.stage = 0; }
-    else { code[field] = code[field].slice(0, -1); }
-  } else if (k === 'next'){
-    code.stage = 1;
-  } else if (k && code[field].length < 4){
-    code[field] += k;
+    digits = digits.slice(0, -1);
+    updatePracticeUI();
+    updateCountFooter();
+    return;
+  }
+  const maxLen = S.forceCount === 2 ? 4 : 2;
+  if (digits.length < maxLen) digits += k;
+
+  if (digits.length === maxLen){
+    if (S.forceCount === 2){
+      const p1 = parseTwoDigits(digits.slice(0, 2));
+      const p2 = parseTwoDigits(digits.slice(2, 4));
+      armed = (p1 || p2) ? { p1, p2, text: '' } : null;
+    } else {
+      const p1 = parseTwoDigits(digits);
+      armed = p1 ? { p1, p2: null, text: '' } : null;
+    }
+    inputActive = false;
+    $('#folder').classList.remove('input-armed');
   }
   updatePracticeUI();
   updateCountFooter();
 }
 
-/* ---------------- Home Screen Screenshot View (#homescreen) ---------------- */
+/* ---------------- Home Screen 3-Page Input (#homescreen) ---------------- */
 let hsPage = 0;
 const FALLBACK_APPS = [
   ['#34c759','📞','Phone'],['#007aff','✉️','Mail'],['#5856d6','🧭','Safari'],['#ff2d55','🎵','Music'],
@@ -1645,22 +1302,29 @@ const FALLBACK_APPS = [
   ['#30b0c7','🌤️','Weather'],['#5ac8fa','📖','Books'],['#ffd60a','🗒️','Notes'],['#28cd41','💬','Messages']
 ];
 
+function goHsPage(p){
+  hsPage = Math.max(0, Math.min(2, p));
+  $('#hsTrack').style.transform = `translateX(-${hsPage * 100}%)`;
+  document.querySelectorAll('#hsDots span').forEach((s, i) => s.classList.toggle('on', i === hsPage));
+  updatePracticeUI();
+}
+
 function renderHomeScreen(){
-  const pages = S.homescreen.twoPages ? ['page1', 'page2'] : ['page1'];
+  const pages = ['page1', 'page2', 'page3'];
   hsPage = 0;
   $('#hsTrack').style.transform = 'translateX(0%)';
   $('#hsTrack').innerHTML = pages.map((pk, idx) => {
     const src = S.homescreen[pk];
     const map = S.homescreen.map[pk] || {};
     const badges = Object.entries(map).map(([k, pt]) => {
-      const lbl = k === 'del' ? '⌫' : k === 'next' ? '→' : k === 'notes' ? 'Notes' : k;
+      const lbl = k === 'notes' ? 'Notes' : k;
       return `<span class="hs-badge ${k === 'notes' ? 'notes-b' : ''}" style="left:${pt.x * 100}%;top:${pt.y * 100}%">${esc(lbl)}</span>`;
     }).join('');
     if (src){
       return `<div class="hs-page" data-page="${pk}"><img src="${src}" alt="Home screen page ${idx + 1}"><div class="hs-badges">${badges}</div></div>`;
     }
-    const gridApps = FALLBACK_APPS.slice(0, 12).map(([bg, ic, nm]) =>
-      `<div class="hs-app"><div class="hs-app-ic" style="background:${bg}">${ic}</div><span>${nm}</span></div>`
+    const gridApps = FALLBACK_APPS.slice(0, 12).map(([bg, ic, nm], i) =>
+      `<div class="hs-app"><div class="hs-app-ic" style="background:${bg}">${idx === 2 && i === 10 ? '🗒️' : ic}</div><span>${idx === 2 && i === 10 ? 'Notes' : nm}</span></div>`
     ).join('');
     const dockApps = FALLBACK_APPS.slice(12, 16).map(([bg, ic]) =>
       `<div class="hs-app"><div class="hs-app-ic" style="background:${bg}">${ic}</div></div>`
@@ -1670,32 +1334,45 @@ function renderHomeScreen(){
       <div class="hs-badges">${badges}</div>
     </div>`;
   }).join('');
-  $('#hsDots').innerHTML = pages.length > 1
-    ? pages.map((_, i) => `<span class="${i === 0 ? 'on' : ''}"></span>`).join('')
-    : '';
+  $('#hsDots').innerHTML = pages.map((_, i) => `<span class="${i === 0 ? 'on' : ''}"></span>`).join('');
 }
 
 function showHomeScreen(){
-  armed = null;
-  code = { p1: '', p2: '', stage: 0 };
+  resetPerformanceState();
   renderHomeScreen();
   show('homescreen');
 }
 
-function hsTransitionToNotes(){
-  const p1 = parseInt(code.p1, 10), p2 = parseInt(code.p2, 10);
-  armed = (p1 > 0 || p2 > 0) ? { p1: p1 > 0 ? p1 : null, p2: p2 > 0 ? p2 : null, text: '' } : null;
-  enterFolderScreen({ armInput: !armed, refreshOrders: true, slide: true });
+function hsOpenNotesApp(){
+  const p1 = parseTwoDigits(hsDigits);
+  armed = p1 ? { p1, p2: null, text: '' } : null;
+  enterFolderScreen({ armInput: !armed, refreshOrders: true, launchAnim: true });
 }
 
-function hsMatchIcon(pk, xNorm, yNorm){
+function hsMatchDigitOrNotes(pk, xNorm, yNorm, rect, clientX, clientY){
   const map = S.homescreen.map[pk] || {};
-  let bestKey = null, bestDist = 0.13; // generous ~13% radius around mapped app icon
-  for (const [k, pt] of Object.entries(map)){
-    const d = Math.hypot(xNorm - pt.x, yNorm - pt.y);
-    if (d < bestDist){ bestDist = d; bestKey = k; }
+  const entries = Object.entries(map);
+  if (pk === 'page3'){
+    if (map.notes){
+      const d = Math.hypot(xNorm - map.notes.x, yNorm - map.notes.y);
+      return d <= 0.16 ? 'notes' : null;
+    }
+    // Unmapped fallback: lower/middle Notes position launches Notes
+    return yNorm > 0.35 ? 'notes' : null;
   }
-  return bestKey;
+  if (entries.length){
+    let bestKey = null, bestDist = 0.14;
+    for (const [k, pt] of entries){
+      if (k === 'notes') continue;
+      const d = Math.hypot(xNorm - pt.x, yNorm - pt.y);
+      if (d < bestDist){ bestDist = d; bestKey = k; }
+    }
+    return bestKey;
+  }
+  // Auto 3x4 grid fallback when screenshot isn't custom-mapped yet
+  const col = Math.min(2, Math.max(0, Math.floor((clientX - rect.left) / (rect.width / 3))));
+  const row = Math.min(3, Math.max(0, Math.floor((clientY - rect.top) / (rect.height / 4))));
+  return [['1','2','3'],['4','5','6'],['7','8','9'],['0','0','0']][row][col];
 }
 
 let hsPtr = null;
@@ -1707,48 +1384,38 @@ $('#homescreen').addEventListener('pointerup', e => {
   const start = hsPtr; hsPtr = null;
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
   const ax = Math.abs(dx), ay = Math.abs(dy);
-  const pageCount = S.homescreen.twoPages ? 2 : 1;
 
+  // Manual horizontal swipes between Home Screen pages (swipe right undoes previous digit)
   if (ax > 45 && ax > ay){
-    if (dx < 0){
-      // Swipe left: advance to page 2, or swipe over into Notes app!
-      if (hsPage < pageCount - 1){
-        hsPage++;
-        $('#hsTrack').style.transform = `translateX(-${hsPage * 100}%)`;
-        document.querySelectorAll('#hsDots span').forEach((s, i) => s.classList.toggle('on', i === hsPage));
-      } else {
-        hsTransitionToNotes();
-      }
-    } else {
-      // Swipe right: go back to page 1, or advance to 2nd number if already on page 1
-      if (hsPage > 0){
-        hsPage--;
-        $('#hsTrack').style.transform = `translateX(-${hsPage * 100}%)`;
-        document.querySelectorAll('#hsDots span').forEach((s, i) => s.classList.toggle('on', i === hsPage));
-      } else {
-        code.stage = 1;
-        updatePracticeUI();
-      }
+    if (dx < 0 && hsPage < 2){
+      goHsPage(hsPage + 1);
+    } else if (dx > 0 && hsPage > 0){
+      goHsPage(hsPage - 1);
+      hsDigits = hsDigits.slice(0, hsPage);
+      updatePracticeUI();
     }
     return;
   }
-  if (ay > 50 && ay > ax){
-    if (dy < 0) hsTransitionToNotes();
-    else { code = { p1: '', p2: '', stage: 0 }; updatePracticeUI(); }
-    return;
-  }
+
   if (ax < 18 && ay < 18){
     const rect = $('#homescreen').getBoundingClientRect();
-    const pk = hsPage === 1 ? 'page2' : 'page1';
-    if (S.homescreen.mode === 'icons'){
-      const xNorm = (start.x - rect.left) / rect.width;
-      const yNorm = (start.y - rect.top) / rect.height;
-      const k = hsMatchIcon(pk, xNorm, yNorm);
-      if (k === 'notes'){ hsTransitionToNotes(); return; }
-      if (k) handleKeypadTap(k);
-    } else {
-      const k = keyFromPoint(rect, start.x, start.y);
-      handleKeypadTap(k);
+    const xNorm = (start.x - rect.left) / rect.width;
+    const yNorm = (start.y - rect.top) / rect.height;
+    const pk = hsPage === 0 ? 'page1' : (hsPage === 1 ? 'page2' : 'page3');
+    const hit = hsMatchDigitOrNotes(pk, xNorm, yNorm, rect, start.x, start.y);
+
+    if (hsPage === 2){
+      if (hit === 'notes') hsOpenNotesApp();
+      return;
+    }
+    if (hit && /^\d$/.test(hit)){
+      if (hsPage === 0){
+        hsDigits = hit;
+        goHsPage(1);
+      } else if (hsPage === 1){
+        hsDigits = (hsDigits || '0') + hit;
+        goHsPage(2);
+      }
     }
   }
 });
@@ -1756,6 +1423,7 @@ $('#homescreen').addEventListener('pointercancel', () => { hsPtr = null; });
 
 /* ---------------- Note Selection Screen (#folder) ---------------- */
 function getOrderForList(list){
+  if (S.freezeOrder && frozenResults.has(list.id)) return frozenResults.get(list.id);
   if (!pendingOrders.has(list.id)){
     pendingOrders.set(list.id, S.shuffle ? shuffled(list.items) : [...list.items]);
   }
@@ -1764,14 +1432,14 @@ function getOrderForList(list){
 
 const QWERTY_DIGITS = { q:'1', w:'2', e:'3', r:'4', t:'5', y:'6', u:'7', i:'8', o:'9', p:'0' };
 function decodeSearchToken(tok){
-  if (/^\d{1,4}$/.test(tok)) return parseInt(tok, 10);
-  if (S.qwertyMask && /^[qwertyuiop]{1,4}$/i.test(tok)){
-    return parseInt(tok.toLowerCase().split('').map(c => QWERTY_DIGITS[c]).join(''), 10);
+  if (/^\d{1,3}$/.test(tok)) return parseTwoDigits(tok.padStart(2, '0')) || parseInt(tok, 10);
+  if (S.qwertySearch && /^[qwertyuiop]{1,3}$/i.test(tok)){
+    const dStr = tok.toLowerCase().split('').map(c => QWERTY_DIGITS[c]).join('');
+    return dStr === '00' ? 100 : parseInt(dStr, 10);
   }
   return null;
 }
 function parseSearchSecret(q){
-  if (!S.searchInput) return null;
   const parts = q.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return null;
   const p1 = decodeSearchToken(parts[0]);
@@ -1815,16 +1483,12 @@ function renderFolder(){
   const regular = shown.filter(e => !e.pinned);
   const gCls = S.gallery ? 'group gallery' : 'group';
 
-  const rowHtml = e => {
-    const folderLabel = activeFolder === 'all' ? L.notes : L.notes;
-    const isLockedRow = e.kind === 'list' && S.lockedNoteInput && !armed;
-    return `<button class="row" data-kind="${e.kind}" data-idx="${e.idx}">` +
-      (isLockedRow ? `<svg class="lock-badge" viewBox="0 0 12 14" aria-hidden="true"><path d="M9.5 6H9V4a3 3 0 0 0-6 0v2h-.5A1.5 1.5 0 0 0 1 7.5v4A1.5 1.5 0 0 0 2.5 13h7a1.5 1.5 0 0 0 1.5-1.5v-4A1.5 1.5 0 0 0 9.5 6ZM4.5 4a1.5 1.5 0 0 1 3 0v2h-3V4Z"/></svg>` : '') +
-      `<div class="t">${esc(e.title)}</div>` +
-      `<div class="s"><b>${esc(e.time)}</b>&nbsp;&nbsp;${esc(isLockedRow ? 'Locked' : e.preview)}</div>` +
-      `<div class="f-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>${esc(folderLabel)}</span></div>` +
-      `</button>`;
-  };
+  const rowHtml = e =>
+    `<button class="row" data-kind="${e.kind}" data-idx="${e.idx}">` +
+    `<div class="t">${esc(e.title)}</div>` +
+    `<div class="s"><b>${esc(e.time)}</b>&nbsp;&nbsp;${esc(e.preview)}</div>` +
+    `<div class="f-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span>${esc(L.notes)}</span></div>` +
+    `</button>`;
 
   let html = '';
   if (pinned.length) html += `<div class="group-h"><span>${esc(L.pinned)}</span><svg class="chev-down" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></div><div class="${gCls}">${pinned.map(rowHtml).join('')}</div>`;
@@ -1840,10 +1504,9 @@ function updateCountFooter(total){
   const L = S.labels;
   const word = count === 1 ? L.noteSingular : L.notePlural;
   let peek = '';
-  if (S.peek){
-    const p1 = inputActive ? code.p1 : (armed && armed.p1 ? String(armed.p1) : '');
-    const p2 = inputActive ? code.p2 : (armed && armed.p2 ? String(armed.p2) : '');
-    if (p1 || p2) peek = `<span class="peek-num">${esc(p1 || '·')}${p2 ? '·' + esc(p2) : ''}</span>`;
+  if (S.peekMode === 'count' || S.peekMode === 'both'){
+    if (inputActive && digits) peek = `<span class="peek-num">${esc(digits)}</span>`;
+    else if (armed && armed.p1) peek = `<span class="peek-num">${esc(armed.p1)}${armed.p2 ? '·' + esc(armed.p2) : ''}</span>`;
   }
   $('#noteCount').innerHTML = `${count} ${esc(word)}${peek}`;
 }
@@ -1857,73 +1520,83 @@ function updateFolderCounts(){
 $('#folderScroll').addEventListener('scroll', () => {
   $('#folderBarTitle').classList.toggle('vis', $('#folderScroll').scrollTop > 36);
 });
-$('#search').addEventListener('input', () => renderFolder());
+$('#search').addEventListener('focus', () => {
+  if (inputActive){
+    digits = '';
+    inputActive = false;
+    $('#folder').classList.remove('input-armed');
+    updatePracticeUI();
+    updateCountFooter();
+  }
+});
+$('#search').addEventListener('input', () => {
+  if ($('#search').value.trim().length > 0 && inputActive){
+    digits = '';
+    inputActive = false;
+    $('#folder').classList.remove('input-armed');
+    updatePracticeUI();
+  }
+  renderFolder();
+});
 $('#search').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#searchClear').addEventListener('click', () => { $('#search').value = ''; renderFolder(); $('#search').focus(); });
+$('#searchClear').addEventListener('click', () => {
+  $('#search').value = '';
+  if (S.notesKeypad && !armed && activeFolder !== 'trash'){
+    digits = '';
+    inputActive = true;
+    $('#folder').classList.add('input-armed');
+  }
+  renderFolder();
+  updatePracticeUI();
+});
 
-/* Secret Keypad & Gesture Handling on #folderScroll */
+/* Double-tap count ("5 Notes") to clean-reset frozen orders & re-arm for next spectator */
+let cntTap = 0;
+$('#noteCount').addEventListener('click', () => {
+  const t = Date.now();
+  if (t - cntTap < 380){
+    cntTap = 0;
+    resetPerformanceState();
+    if (S.launchScreen === 'homescreen') showHomeScreen();
+    else enterFolderScreen({ armInput: true, refreshOrders: true });
+    toast('Reset for next spectator');
+  } else { cntTap = t; }
+});
+
+/* Invisible 3x4 Keypad on #folderScroll (zero swipe-to-confirm!) */
 let fTouch = null;
-let multiTouch = null;
-
 $('#folderScroll').addEventListener('pointerdown', e => {
-  if ($('#folder').classList.contains('hidden')) return;
-  if (e.target.closest('#searchWrap') && !inputActive) return;
-  if (inputActive) fTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  if ($('#folder').classList.contains('hidden') || !inputActive) return;
+  fTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 $('#folderScroll').addEventListener('pointerup', e => {
   if (!inputActive || !fTouch || e.pointerId !== fTouch.id) return;
   const start = fTouch; fTouch = null;
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
-  const ax = Math.abs(dx), ay = Math.abs(dy);
-  if (ay > 42 && ay > ax){
-    if (dy < 0) commitFolderCode();
-    else resetCode();
+  if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)){
+    if (dy > 0){ digits = ''; updatePracticeUI(); updateCountFooter(); } // Swipe down clears
     return;
   }
-  if (ax > 42 && dx > 0){
-    code.stage = 1; updatePracticeUI(); updateCountFooter(); return;
-  }
-  if (ax < 16 && ay < 16){
-    handleKeypadTap(keyFromPoint(keypadRect(), start.x, start.y));
+  if (Math.abs(dx) < 16 && Math.abs(dy) < 16){
+    handleNotesKeypadTap(keyFromPoint(keypadRect(), start.x, start.y));
   }
 });
 $('#folderScroll').addEventListener('pointercancel', () => { fTouch = null; });
 
-$('#folderScroll').addEventListener('touchstart', e => {
-  if (S.inputStyle !== 'swipe' || inputActive || activeFolder === 'trash') return;
-  const avgY = Array.from(e.touches).reduce((s, t) => s + t.clientY, 0) / e.touches.length;
-  multiTouch = { maxFingers: e.touches.length, startY: avgY, lastY: avgY };
-}, { passive: true });
-$('#folderScroll').addEventListener('touchmove', e => {
-  if (!multiTouch) return;
-  multiTouch.maxFingers = Math.max(multiTouch.maxFingers, e.touches.length);
-  multiTouch.lastY = Array.from(e.touches).reduce((s, t) => s + t.clientY, 0) / e.touches.length;
-}, { passive: true });
-$('#folderScroll').addEventListener('touchend', e => {
-  if (!multiTouch || e.touches.length > 0) return;
-  const mt = multiTouch; multiTouch = null;
-  if (mt.maxFingers >= S.armFingers && (mt.lastY - mt.startY) > 45){
-    armed = null; resetCode();
-    inputActive = true;
-    $('#folder').classList.add('input-armed');
-    updatePracticeUI();
-  }
-}, { passive: true });
-
-/* Double-tap large "Notes" title -> re-arm keypad; Long-press -> return to Home Screen or Blank screen */
+/* Double-tap "Notes" title -> re-arm invisible keypad; Long-press -> return to Home Screen */
 let titleTap = 0, lpb;
 $('#folderBigTitle').addEventListener('click', () => {
   const nowT = Date.now();
-  if (nowT - titleTap < 350 && (S.inputStyle === 'keypad' || S.inputStyle === 'swipe') && activeFolder !== 'trash'){
-    titleTap = 0; armed = null; resetCode();
+  if (nowT - titleTap < 350 && S.notesKeypad && activeFolder !== 'trash'){
+    titleTap = 0; armed = null; digits = '';
     inputActive = true;
     $('#folder').classList.add('input-armed');
     updatePracticeUI();
+    updateCountFooter();
   } else { titleTap = nowT; }
 });
 $('#folderBigTitle').addEventListener('pointerdown', () => {
   if (S.launchScreen === 'homescreen') lpb = setTimeout(showHomeScreen, 650);
-  else if (S.launchScreen === 'blank') lpb = setTimeout(showBlank, 650);
 });
 ['pointerup','pointerleave','pointercancel'].forEach(ev => $('#folderBigTitle').addEventListener(ev, () => clearTimeout(lpb)));
 
@@ -1935,41 +1608,11 @@ $('#noteSections').addEventListener('click', e => {
   else openDecoy(+b.dataset.idx);
 });
 
-/* ---------------- Blank / Wallpaper Screen (optional) ---------------- */
-function showBlank(){
-  code = { p1: '', p2: '', stage: 0 };
-  $('#blank').style.backgroundImage = S.wallpaper ? `url("${S.wallpaper}")` : '';
-  updatePracticeUI();
-  show('blank');
-}
-let bp = null;
-$('#blank').addEventListener('pointerdown', e => { bp = { x: e.clientX, y: e.clientY }; });
-$('#blank').addEventListener('pointerup', e => {
-  if (!bp) return;
-  const start = bp; bp = null;
-  const dx = e.clientX - start.x, dy = e.clientY - start.y;
-  const ax = Math.abs(dx), ay = Math.abs(dy);
-  if (ay > 45 && ay > ax){
-    if (dy < 0){
-      const p1 = parseInt(code.p1, 10), p2 = parseInt(code.p2, 10);
-      armed = (p1 > 0 || p2 > 0) ? { p1: p1 > 0 ? p1 : null, p2: p2 > 0 ? p2 : null, text: '' } : null;
-      $('#folder').classList.remove('fadein'); void $('#folder').offsetWidth; $('#folder').classList.add('fadein');
-      enterFolderScreen({ armInput: !armed, refreshOrders: true });
-    } else {
-      code = { p1: '', p2: '', stage: 0 }; updatePracticeUI();
-    }
-    return;
-  }
-  if (ax > 45 && dx > 0){ code.stage = 1; updatePracticeUI(); return; }
-  if (ax < 18 && ay < 18) handleKeypadTap(keyFromPoint($('#blank').getBoundingClientRect(), start.x, start.y));
-});
-$('#blank').addEventListener('pointercancel', () => { bp = null; });
-
-/* ---------------- Folders Screen & Popover ---------------- */
+/* ---------------- Folders & ••• Secret Doors ---------------- */
 let lpFoldersBtn, suppressFoldersClick = false;
 $('#foldersBtn').addEventListener('pointerdown', () => {
   suppressFoldersClick = false;
-  lpFoldersBtn = setTimeout(() => { suppressFoldersClick = true; openSettings(); }, 650);
+  lpFoldersBtn = setTimeout(() => { suppressFoldersClick = true; openSettings(); }, 700);
 });
 ['pointerup','pointerleave','pointercancel'].forEach(ev => $('#foldersBtn').addEventListener(ev, () => clearTimeout(lpFoldersBtn)));
 $('#foldersBtn').addEventListener('click', () => {
@@ -1995,7 +1638,7 @@ document.querySelectorAll('.folder-row').forEach(btn => {
 let lpEdit, suppressEditClick = false;
 $('#foldersEditBtn').addEventListener('pointerdown', () => {
   suppressEditClick = false;
-  lpEdit = setTimeout(() => { suppressEditClick = true; openSettings(); }, 650);
+  lpEdit = setTimeout(() => { suppressEditClick = true; openSettings(); }, 700);
 });
 ['pointerup','pointerleave','pointercancel'].forEach(ev => $('#foldersEditBtn').addEventListener(ev, () => clearTimeout(lpEdit)));
 $('#foldersEditBtn').addEventListener('click', () => {
@@ -2007,12 +1650,12 @@ $('#newFolderBtn').addEventListener('click', () => toast('New folders require iC
 let lpMore, suppressMoreClick = false;
 $('#moreFolderBtn').addEventListener('pointerdown', () => {
   suppressMoreClick = false;
-  lpMore = setTimeout(() => { suppressMoreClick = true; openSettings(); }, 650);
+  lpMore = setTimeout(() => { suppressMoreClick = true; openSettings(); }, 700);
 });
 ['pointerup','pointerleave','pointercancel'].forEach(ev => $('#moreFolderBtn').addEventListener(ev, () => clearTimeout(lpMore)));
 $('#moreFolderBtn').addEventListener('click', () => {
   if (suppressMoreClick){ suppressMoreClick = false; return; }
-  $('#popViewMode span:first-child').textContent = S.gallery ? 'View as List' : 'View as Gallery';
+  $('#popViewMode span').textContent = S.gallery ? 'View as List' : 'View as Gallery';
   $('#popSortVal').textContent = S.sortBy === 'title' ? 'Title' : 'Date Edited';
   $('#popBackdrop').classList.add('open');
 });
@@ -2023,10 +1666,9 @@ $('#popViewMode').addEventListener('click', () => { S.gallery = !S.gallery; save
 $('#popSort').addEventListener('click', () => { S.sortBy = S.sortBy === 'date' ? 'title' : 'date'; save(); renderFolder(); $('#popBackdrop').classList.remove('open'); });
 $('#popSelect').addEventListener('click', () => { $('#popBackdrop').classList.remove('open'); toast('Tap any note to open'); });
 
-/* ---------------- Note Detail & Locked Note Passcode ---------------- */
+/* ---------------- Note Detail View ---------------- */
 let perf = null;
 let editingDecoyIdx = -1;
-let checklistCode = '';
 
 function findItem(items, text){
   const t = norm(text); if (!t) return -1;
@@ -2035,9 +1677,19 @@ function findItem(items, text){
   return items.findIndex(x => norm(x).includes(t));
 }
 
-function renderRevealedList(idx, secret){
+function openList(idx){
   const list = S.lists[idx];
-  let order = [...getOrderForList(list)];
+  let secret = armed;
+  armed = null;
+  if (!secret) secret = parseSearchSecret($('#search').value);
+
+  let order;
+  if (S.freezeOrder && frozenResults.has(list.id) && !secret){
+    order = [...frozenResults.get(list.id)];
+  } else {
+    order = [...getOrderForList(list)];
+  }
+
   let force1 = list.force;
   let force2 = list.force2 || '';
 
@@ -2059,10 +1711,17 @@ function renderRevealedList(idx, secret){
       const f2 = order.indexOf(force2);
       if (f2 >= 0) [order[secret.p2 - 1], order[f2]] = [order[f2], order[secret.p2 - 1]];
     }
+    if (S.freezeOrder) frozenResults.set(list.id, [...order]);
   }
 
   perf = { list, order, force1, force2, revealStep: 0 };
-  const peekSuffix = S.peek ? ` · ${force1.slice(0, 2).toLowerCase()}${S.forceCount === 2 && force2 ? '/' + force2.slice(0, 2).toLowerCase() : ''}` : '';
+  editingDecoyIdx = -1;
+  $('#noteDoneBtn').classList.add('hidden');
+  $('#search').value = ''; $('#search').blur();
+  renderFolder();
+
+  const showDatePeek = S.peekMode === 'date' || S.peekMode === 'both';
+  const peekSuffix = showDatePeek ? ` · ${force1.slice(0, 2).toLowerCase()}${S.forceCount === 2 && force2 ? '/' + force2.slice(0, 2).toLowerCase() : ''}` : '';
   $('#noteDate').textContent = longDate(new Date(Date.now() - 1000 * 60 * 60 * (18 + idx * 7))) + peekSuffix;
   const hidden = S.mode === 'tap';
   $('#noteBody').innerHTML =
@@ -2071,107 +1730,20 @@ function renderRevealedList(idx, secret){
     order.map((v, i) => `<li data-i="${i}"><span class="n">${i + 1}.</span><span class="v ${hidden ? 'hid' : ''}">${esc(v)}</span></li>`).join('') +
     `</ol>`;
   $('#noteScroll').scrollTop = 0;
-}
-
-function showLockedPasscodeScreen(idx){
-  const list = S.lists[idx];
-  perf = null;
-  let pin = '';
-  $('#noteDate').textContent = '';
-  const letters = { 2:'ABC',3:'DEF',4:'GHI',5:'JKL',6:'MNO',7:'PQRS',8:'TUV',9:'WXYZ' };
-  const renderPad = () => {
-    const dotsCount = Math.max(4, pin.length);
-    $('#noteBody').innerHTML = `
-      <div class="lock-screen">
-        <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        <div class="lock-title">${esc(list.name)}</div>
-        <div class="lock-sub">Enter your Notes passcode to view this note</div>
-        <div class="pin-dots">${Array.from({ length: dotsCount }, (_, i) => `<span class="pin-dot ${i < pin.length ? 'filled' : ''}"></span>`).join('')}</div>
-        <div class="pin-pad">
-          ${[1,2,3,4,5,6,7,8,9].map(n => `<button class="pin-key" data-pk="${n}">${n}<small>${letters[n] || ''}</small></button>`).join('')}
-          <button class="pin-key plain" data-pk="del">${pin.length ? 'Delete' : 'Cancel'}</button>
-          <button class="pin-key" data-pk="0">0</button>
-          <button class="pin-key plain" data-pk="ok">Unlock</button>
-        </div>
-      </div>`;
-    $('#noteBody').querySelectorAll('[data-pk]').forEach(btn => {
-      btn.onclick = () => {
-        const k = btn.dataset.pk;
-        if (k === 'del'){
-          if (!pin.length){ enterFolderScreen({ armInput: true, refreshOrders: true }); return; }
-          pin = pin.slice(0, -1); renderPad(); return;
-        }
-        if (k === 'ok'){
-          let secret = null;
-          if (pin.length){
-            if (S.forceCount === 2 && pin.length === 4){
-              const a = parseInt(pin.slice(0, 2), 10), b = parseInt(pin.slice(2, 4), 10);
-              secret = { p1: a > 0 ? a : null, p2: b > 0 ? b : null, text: '' };
-            } else {
-              const p1 = parseInt(pin, 10);
-              secret = p1 > 0 ? { p1, p2: null, text: '' } : null;
-            }
-          }
-          renderRevealedList(idx, secret);
-          return;
-        }
-        if (pin.length < 6){ pin += k; renderPad(); }
-      };
-    });
-  };
-  renderPad();
-}
-
-function openList(idx){
-  let secret = armed;
-  armed = null;
-  if (!secret) secret = parseSearchSecret($('#search').value);
-
-  editingDecoyIdx = -1;
-  $('#noteDoneBtn').classList.add('hidden');
-  $('#search').value = ''; $('#search').blur();
-  renderFolder();
   show('note');
-
-  if (!secret && S.lockedNoteInput && S.mode === 'number'){
-    showLockedPasscodeScreen(idx);
-  } else {
-    renderRevealedList(idx, secret);
-  }
 }
 
 function openDecoy(i){
   const d = S.decoys[i];
   perf = null;
   editingDecoyIdx = i;
-  checklistCode = '';
   $('#search').value = ''; $('#search').blur();
   renderFolder();
   $('#noteDate').textContent = longDate(new Date(Date.now() - 1000 * 60 * 60 * 24 * (i + 1)));
-
-  if (S.checklistInput && d.checklist){
-    const lines = (d.body || '').split('\n').filter(x => x.trim());
-    $('#noteDoneBtn').classList.add('hidden');
-    $('#noteBody').innerHTML =
-      `<div class="note-title">${esc(d.title)}</div>` +
-      `<div class="checklist">${lines.map((line, idx) =>
-        `<button class="chk-row" data-ci="${idx}"><span class="chk-circle"></span><span class="chk-txt">${esc(line)}</span></button>`
-      ).join('')}</div>`;
-    $('#noteBody').querySelectorAll('.chk-row').forEach(btn => {
-      btn.onclick = () => {
-        btn.classList.toggle('checked');
-        const checked = btn.classList.contains('checked');
-        btn.querySelector('.chk-circle').textContent = checked ? '✓' : '';
-        const n = (+btn.dataset.ci + 1) % 10;
-        if (checklistCode.length < 4) checklistCode += String(n);
-      };
-    });
-  } else {
-    $('#noteBody').innerHTML =
-      `<div class="note-title" id="decoyTitleEd" contenteditable="true">${esc(d.title)}</div>` +
-      `<div class="note-blank" id="decoyBodyEd" contenteditable="true">${esc(d.body).replace(/\n/g, '<br>')}</div>`;
-    $('#noteDoneBtn').classList.remove('hidden');
-  }
+  $('#noteBody').innerHTML =
+    `<div class="note-title" id="decoyTitleEd" contenteditable="true">${esc(d.title)}</div>` +
+    `<div class="note-blank" id="decoyBodyEd" contenteditable="true">${esc(d.body).replace(/\n/g, '<br>')}</div>`;
+  $('#noteDoneBtn').classList.remove('hidden');
   $('#noteScroll').scrollTop = 0;
   show('note');
 }
@@ -2187,7 +1759,7 @@ function saveCurrentDecoy(){
 
 function startCompose(){
   perf = null;
-  const newDecoy = { id: 'd' + Date.now().toString(36), title: '', body: '', pinned: false, checklist: false };
+  const newDecoy = { id: 'd' + Date.now().toString(36), title: '', body: '', pinned: false };
   S.decoys.unshift(newDecoy); save();
   editingDecoyIdx = 0;
   $('#noteDate').textContent = longDate(new Date());
@@ -2255,18 +1827,8 @@ $('#backBtn').addEventListener('click', () => {
     }
     editingDecoyIdx = -1;
   }
-  if (checklistCode){
-    if (S.forceCount === 2 && checklistCode.length === 4){
-      const a = parseInt(checklistCode.slice(0, 2), 10), b = parseInt(checklistCode.slice(2, 4), 10);
-      armed = { p1: a > 0 ? a : null, p2: b > 0 ? b : null, text: '' };
-    } else {
-      const p1 = parseInt(checklistCode, 10);
-      if (p1 > 0) armed = { p1, p2: null, text: '' };
-    }
-    checklistCode = '';
-  }
   perf = null;
-  enterFolderScreen({ armInput: !armed, refreshOrders: true });
+  enterFolderScreen({ armInput: !S.freezeOrder, refreshOrders: !S.freezeOrder });
 });
 
 $('#shareBtn').addEventListener('click', async () => {
@@ -2295,8 +1857,9 @@ function openSettings(){
 }
 
 function renderSettings(){
-  const hsCount1 = Object.keys(S.homescreen.map.page1 || {}).length;
-  const hsCount2 = Object.keys(S.homescreen.map.page2 || {}).length;
+  const m1 = Object.keys(S.homescreen.map.page1 || {}).length;
+  const m2 = Object.keys(S.homescreen.map.page2 || {}).length;
+  const m3 = S.homescreen.map.page3 && S.homescreen.map.page3.notes ? 1 : 0;
 
   $('#settingsBody').innerHTML = `
   <div class="sec">
@@ -2315,9 +1878,6 @@ function renderSettings(){
         </div>
       </div>
     </div>
-    <div class="foot">${S.forceCount === 1
-      ? 'Input 1 sets position. Optional Input 2 (→ or swipe right) picks any item live by line number.'
-      : 'Force two items in one list: Input 1 places Force Item 1; Input 2 places Force Item 2.'}</div>
   </div>
 
   <div class="sec">
@@ -2325,70 +1885,53 @@ function renderSettings(){
     <div class="cells">
       <div class="cell" style="display:block">
         <div class="seg" id="launchSeg">
-          <button data-l="notes" class="${S.launchScreen === 'notes' ? 'on' : ''}">Notes</button>
-          <button data-l="homescreen" class="${S.launchScreen === 'homescreen' ? 'on' : ''}">Home Screen</button>
-          <button data-l="blank" class="${S.launchScreen === 'blank' ? 'on' : ''}">Blank</button>
+          <button data-l="notes" class="${S.launchScreen === 'notes' ? 'on' : ''}">Notes Landing</button>
+          <button data-l="homescreen" class="${S.launchScreen === 'homescreen' ? 'on' : ''}">3-Page Home Screen</button>
         </div>
       </div>
     </div>
-    <div class="foot">Choose what appears when you open the app (and when returning from background).</div>
   </div>
 
   <div class="sec">
-    <div class="lbl">Home screen screenshot input</div>
+    <div class="lbl">1. Home Screen 3-page input</div>
     <div class="cells">
-      <button class="cell act" id="upHs1">${S.homescreen.page1 ? 'Replace Page 1 screenshot…' : 'Upload Page 1 screenshot…'}</button>
-      <div class="cell"><span>2-page Home Screen</span>${sw('optHs2', S.homescreen.twoPages)}</div>
-      ${S.homescreen.twoPages ? `<button class="cell act" id="upHs2">${S.homescreen.page2 ? 'Replace Page 2 screenshot…' : 'Upload Page 2 screenshot…'}</button>` : ''}
-      <div class="cell" style="display:block">
-        <div class="seg" id="hsModeSeg">
-          <button data-hm="grid" class="${S.homescreen.mode === 'grid' ? 'on' : ''}">3×4 Auto Grid</button>
-          <button data-hm="icons" class="${S.homescreen.mode === 'icons' ? 'on' : ''}">Mapped App Icons</button>
-        </div>
-      </div>
-      ${S.homescreen.mode === 'icons' ? `<button class="cell act" id="mapIconsBtn"><span>Map app icons on screenshot</span><span class="val">${hsCount1 + hsCount2} mapped ›</span></button>` : ''}
-      <button class="cell act" id="testHsBtn">Try Home Screen now</button>
+      <button class="cell act" id="upHs1"><span>${S.homescreen.page1 ? 'Replace Page 1 (1st digit)' : 'Upload Page 1 screenshot…'}</span><span class="val">${S.homescreen.page1 ? 'Ready' : ''}</span></button>
+      <button class="cell act" id="upHs2"><span>${S.homescreen.page2 ? 'Replace Page 2 (2nd digit)' : 'Upload Page 2 screenshot…'}</span><span class="val">${S.homescreen.page2 ? 'Ready' : ''}</span></button>
+      <button class="cell act" id="upHs3"><span>${S.homescreen.page3 ? 'Replace Page 3 (Notes icon)' : 'Upload Page 3 screenshot…'}</span><span class="val">${S.homescreen.page3 ? 'Ready' : ''}</span></button>
+      <button class="cell act" id="mapIconsBtn"><span>Map app icons across 3 pages</span><span class="val">${m1}/${m2}/${m3 ? 'Notes' : '0'} ›</span></button>
+      <button class="cell act" id="testHsBtn">Try 3-page Home Screen now</button>
     </div>
-    <div class="foot">Tap your app icons for digits, then swipe left (or tap your mapped Notes icon) to slide straight into Notes armed.</div>
+    <div class="foot">Page 1 takes 1 tap (1st digit) and auto-slides to Page 2. Page 2 takes 1 tap (2nd digit, 00 = 100) and auto-slides to Page 3. The spectator taps the Notes app on Page 3 to open Notes armed.</div>
   </div>
 
   <div class="sec">
-    <div class="lbl">Note selection screen inputs</div>
+    <div class="lbl">2 &amp; 3. Notes landing inputs</div>
     <div class="cells">
-      <div class="cell" style="display:block">
-        <div class="seg" id="styleSeg">
-          <button data-s="keypad" class="${S.inputStyle === 'keypad' ? 'on' : ''}">3×4 Keypad</button>
-          <button data-s="swipe" class="${S.inputStyle === 'swipe' ? 'on' : ''}">Swipe Arm</button>
-          <button data-s="off" class="${S.inputStyle === 'off' ? 'on' : ''}">Off</button>
-        </div>
-      </div>
-      ${S.inputStyle === 'swipe' ? `
-      <div class="cell">
-        <span>Swipe down fingers</span>
-        <div class="seg" id="fingerSeg" style="width:110px">
-          <button data-f="2" class="${S.armFingers === 2 ? 'on' : ''}">2</button>
-          <button data-f="3" class="${S.armFingers === 3 ? 'on' : ''}">3</button>
-        </div>
-      </div>` : ''}
-      <div class="cell"><span>Locked Note passcode</span>${sw('optLocked', S.lockedNoteInput)}</div>
-      <div class="cell"><span>Stealth Search input</span>${sw('optSearch', S.searchInput)}</div>
-      ${S.searchInput ? `<div class="cell"><span>QWERTY word mask (q=1..p=0)</span>${sw('optQwerty', S.qwertyMask)}</div>` : ''}
-      <div class="cell"><span>Decoy checklist tap input</span>${sw('optChk', S.checklistInput)}</div>
+      <div class="cell"><span>Invisible 3×4 Notes keypad</span>${sw('optNotesKeypad', S.notesKeypad)}</div>
+      <div class="cell"><span>QWERTY Search (q=1..p=0)</span>${sw('optQwerty', S.qwertySearch)}</div>
     </div>
     <div class="foot">
-      <b>Locked Note passcode:</b> If unarmed, tapping a list note shows an iOS "Locked Note" passcode pad (spectator sees ●●●●; tap Unlock).<br>
-      <b>QWERTY mask:</b> Typing <code>eu</code> in Search silently arms <code>37</code> without showing digits.<br>
-      <b>Checklist tap:</b> Checking lines 1–10 in a checklist dummy note arms those digits when you tap ‹ Notes.
+      <b>Invisible keypad:</b> Tap 2 digits right on the Notes list (<code>01</code>–<code>99</code>, <code>00</code>=<code>100</code>; 4 digits in 2-item mode). Auto-arms immediately with no swipe to confirm. Tap bottom-right corner or swipe down to clear.<br>
+      <b>QWERTY Search:</b> Tap Search and type top-row letters (e.g. <code>eu</code> = <code>37</code>, <code>pp</code> = <code>100</code>) or numbers. Lists stay visible and tapping a note clears Search.
     </div>
   </div>
 
   <div class="sec">
-    <div class="lbl">Visual cues &amp; rehearsal</div>
+    <div class="lbl">Magician safeguards &amp; cues</div>
     <div class="cells">
-      <div class="cell"><span>Peek input number</span>${sw('optPeek', S.peek)}</div>
+      <div class="cell"><span>Freeze list after reveal</span>${sw('optFreeze', S.freezeOrder)}</div>
+      <div class="cell" style="display:block">
+        <div style="font-size:15px;margin-bottom:8px;color:var(--sub)">Subtle peek cue</div>
+        <div class="seg" id="peekSeg">
+          <button data-pk="off" class="${S.peekMode === 'off' ? 'on' : ''}">Off</button>
+          <button data-pk="date" class="${S.peekMode === 'date' ? 'on' : ''}">Date</button>
+          <button data-pk="count" class="${S.peekMode === 'count' ? 'on' : ''}">Count</button>
+          <button data-pk="both" class="${S.peekMode === 'both' ? 'on' : ''}">Both</button>
+        </div>
+      </div>
       <div class="cell"><span>Practice overlay</span>${sw('optPractice', S.practice)}</div>
     </div>
-    <div class="foot">Turn off Practice overlay before performing.</div>
+    <div class="foot"><b>Freeze list:</b> Prevents the order from changing if a spectator taps Back and re-opens the note. Double-tap <i>“X Notes”</i> under the title to reset between spectators. Turn off Practice overlay before performing.</div>
   </div>
 
   <div class="sec">
@@ -2406,8 +1949,6 @@ function renderSettings(){
       <div class="cell"><span>Show dummy notes</span>${sw('optDecoys', S.decoysEnabled)}</div>
       <button class="cell act" id="editDecoysBtn">Customise dummy notes (${S.decoys.length})</button>
       <button class="cell act" id="editLabelsBtn">Customise text for languages</button>
-      <button class="cell act" id="setWallBtn">${S.wallpaper ? 'Change blank wallpaper…' : 'Set blank wallpaper…'}</button>
-      ${S.wallpaper ? `<button class="cell danger" id="clearWallBtn">Clear blank wallpaper</button>` : ''}
     </div>
   </div>
 
@@ -2420,13 +1961,13 @@ function renderSettings(){
   </div>
 
   <div class="sec">
-    <div class="lbl">How to perform</div>
+    <div class="lbl">Quick guide</div>
     <div class="help">
       <h3>Secret doors</h3>
-      <p>Long-press <b>‹ Folders</b> or <b>•••</b> on the Notes screen (or long-press <b>Edit</b> / triple-tap <b>Folders</b> on Folders) to open Settings.</p>
-      <h3>Invisible 3×4 keypad</h3>
-      <div class="keymap"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>⌫</span><span>0</span><span>→</span></div>
-      <p style="margin-top:8px">Tap digits, tap <b>→</b> (or swipe right) for 2nd input, swipe down to clear, swipe up to commit (or swipe left on Home Screen).</p>
+      <p>Long-press <b>‹</b> or <b>•••</b> on the Notes screen (or long-press <b>Edit</b> / triple-tap <b>Folders</b> on Folders) to open Settings.</p>
+      <h3>3×4 Invisible Notes grid</h3>
+      <div class="keymap"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>⌫</span><span>0</span><span>×</span></div>
+      <p style="margin-top:8px">2 taps auto-arms (<code>01</code>–<code>99</code>, <code>00</code> = <code>100</code>). Bottom-left deletes; bottom-right (<code>×</code>) unlocks normal tapping without arming.</p>
       <h3>Install</h3>
       <p>Safari › Share › <b>Add to Home Screen</b> (Android: Chrome › <b>Install app</b>). Works 100% offline.</p>
     </div>
@@ -2440,24 +1981,19 @@ function renderSettings(){
   $('#countSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.forceCount = +b.dataset.c; save(); renderSettings(); };
   $('#launchSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.launchScreen = b.dataset.l; save(); renderSettings(); };
   $('#upHs1').onclick = () => $('#hsFile1').click();
-  $('#optHs2').onchange = e => { S.homescreen.twoPages = e.target.checked; save(); renderSettings(); };
-  if ($('#upHs2')) $('#upHs2').onclick = () => $('#hsFile2').click();
-  $('#hsModeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.homescreen.mode = b.dataset.hm; save(); renderSettings(); };
-  if ($('#mapIconsBtn')) $('#mapIconsBtn').onclick = openIconMapper;
+  $('#upHs2').onclick = () => $('#hsFile2').click();
+  $('#upHs3').onclick = () => $('#hsFile3').click();
+  $('#mapIconsBtn').onclick = openIconMapper;
   $('#testHsBtn').onclick = showHomeScreen;
 
-  $('#styleSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.inputStyle = b.dataset.s; save(); renderSettings(); };
-  if ($('#fingerSeg')) $('#fingerSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.armFingers = +b.dataset.f; save(); renderSettings(); };
-  $('#optLocked').onchange = e => { S.lockedNoteInput = e.target.checked; save(); };
-  $('#optSearch').onchange = e => { S.searchInput = e.target.checked; save(); renderSettings(); };
-  if ($('#optQwerty')) $('#optQwerty').onchange = e => { S.qwertyMask = e.target.checked; save(); };
-  $('#optChk').onchange = e => { S.checklistInput = e.target.checked; save(); };
-  $('#optPeek').onchange = e => { S.peek = e.target.checked; save(); };
+  $('#optNotesKeypad').onchange = e => { S.notesKeypad = e.target.checked; save(); };
+  $('#optQwerty').onchange = e => { S.qwertySearch = e.target.checked; save(); };
+  $('#optFreeze').onchange = e => { S.freezeOrder = e.target.checked; save(); };
+  $('#peekSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.peekMode = b.dataset.pk; save(); renderSettings(); };
   $('#optPractice').onchange = e => { S.practice = e.target.checked; save(); };
   $('#optShuffle').onchange = e => { S.shuffle = e.target.checked; save(); };
   $('#optDecoys').onchange = e => { S.decoysEnabled = e.target.checked; save(); };
-  $('#setWallBtn').onclick = () => $('#wallFile').click();
-  if ($('#clearWallBtn')) $('#clearWallBtn').onclick = () => { S.wallpaper = ''; save(); renderSettings(); toast('Wallpaper cleared'); };
+
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openListEditor(+b.dataset.edit));
   $('#addList').onclick = () => openListEditor(-1);
   $('#editDecoysBtn').onclick = openDecoysEditor;
@@ -2478,8 +2014,8 @@ function confirmTwice(){
   resetArm = t; toast('Tap again to confirm'); return false;
 }
 $('#settingsDone').onclick = () => {
+  resetPerformanceState();
   if (S.launchScreen === 'homescreen') showHomeScreen();
-  else if (S.launchScreen === 'blank') showBlank();
   else enterFolderScreen({ armInput: true, refreshOrders: true });
 };
 
@@ -2489,43 +2025,56 @@ let editing = -1;
 
 function openIconMapper(){
   editorMode = 'mapper';
-  $('#editorTitle').textContent = 'Map App Icons';
-  const keys = ['1','2','3','4','5','6','7','8','9','0','del','next','notes'];
-  let curKey = '1';
+  $('#editorTitle').textContent = 'Map 3 Home Pages';
+  const digitKeys = ['1','2','3','4','5','6','7','8','9','0'];
   let curPage = 'page1';
+  let curKey = '1';
   let draft = JSON.parse(JSON.stringify(S.homescreen.map));
 
   const render = () => {
+    const keys = curPage === 'page3' ? ['notes'] : digitKeys;
+    if (!keys.includes(curKey)) curKey = keys[0];
     const src = S.homescreen[curPage];
     const badges = Object.entries(draft[curPage] || {}).map(([k, pt]) => {
-      const lbl = k === 'del' ? '⌫' : k === 'next' ? '→' : k === 'notes' ? 'Notes' : k;
+      const lbl = k === 'notes' ? 'Notes' : k;
       return `<span class="hs-badge ${k === 'notes' ? 'notes-b' : ''}" style="left:${pt.x * 100}%;top:${pt.y * 100}%">${esc(lbl)}</span>`;
     }).join('');
 
     $('#editorBody').innerHTML = `
       <div class="mapper-wrap">
-        ${S.homescreen.twoPages ? `<div class="seg" id="mapPgSeg" style="margin-bottom:10px"><button data-mp="page1" class="${curPage === 'page1' ? 'on' : ''}">Page 1</button><button data-mp="page2" class="${curPage === 'page2' ? 'on' : ''}">Page 2</button></div>` : ''}
+        <div class="seg" id="mapPgSeg" style="margin-bottom:10px">
+          <button data-mp="page1" class="${curPage === 'page1' ? 'on' : ''}">Page 1 (1st)</button>
+          <button data-mp="page2" class="${curPage === 'page2' ? 'on' : ''}">Page 2 (2nd)</button>
+          <button data-mp="page3" class="${curPage === 'page3' ? 'on' : ''}">Page 3 (Notes)</button>
+        </div>
         <div class="mapper-pal" id="mapPal">
           ${keys.map(k => {
-            const lbl = k === 'del' ? '⌫' : k === 'next' ? '→' : k === 'notes' ? 'Notes' : k;
+            const lbl = k === 'notes' ? 'Notes Icon' : k;
             const mapped = !!(draft[curPage] && draft[curPage][k]);
             return `<button data-mk="${k}" class="${curKey === k ? 'on' : ''}">${lbl}${mapped ? '·' : ''}</button>`;
           }).join('')}
+          ${curPage === 'page2' ? `<button id="copyP1Btn" style="color:var(--accent)">Copy Page 1 Layout</button>` : ''}
           <button id="mapClearKey" style="color:var(--danger)">Clear Page</button>
         </div>
         <div class="mapper-stage" id="mapStage">
-          ${src ? `<img src="${src}" alt="Home screen">` : `<div style="color:#aaa;padding:40px 20px;text-align:center;font-size:14px">Upload a Home Screen screenshot in Settings first, then tap each app icon here.</div>`}
+          ${src ? `<img src="${src}" alt="Home screen">` : `<div style="color:#aaa;padding:40px 20px;text-align:center;font-size:14px">Upload ${curPage} screenshot in Settings (or tap fallback positions here).</div>`}
           <div class="hs-badges" style="display:block">${badges}</div>
         </div>
-        <div class="foot" style="text-align:center;margin-top:10px">Select a digit above, then tap the app icon on your screenshot. Tap <b>Notes</b> icon to map where you launch Notes.</div>
+        <div class="foot" style="text-align:center;margin-top:10px">${curPage === 'page3'
+          ? 'Tap where the <b>Notes</b> app icon sits on Page 3. The spectator taps this icon to open Notes.'
+          : 'Tap each app icon on this screenshot for digits <b>1–9, 0</b>. Auto-advances to the next digit.'}</div>
       </div>`;
 
-    if ($('#mapPgSeg')) $('#mapPgSeg').onclick = e => {
-      const b = e.target.closest('button'); if (!b) return; curPage = b.dataset.mp; render();
+    $('#mapPgSeg').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      curPage = b.dataset.mp;
+      curKey = curPage === 'page3' ? 'notes' : '1';
+      render();
     };
     $('#mapPal').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'mapClearKey'){ draft[curPage] = {}; render(); return; }
+      if (b.id === 'copyP1Btn'){ draft.page2 = JSON.parse(JSON.stringify(draft.page1 || {})); toast('Copied Page 1 layout'); render(); return; }
       if (b.dataset.mk){ curKey = b.dataset.mk; render(); }
     };
     $('#mapStage').onclick = e => {
@@ -2588,14 +2137,13 @@ function openDecoysEditor(){
           <input class="cell" style="border:0;outline:none;-webkit-user-select:text;user-select:text" data-dtitle="${i}" value="${esc(d.title)}" placeholder="Title">
           <textarea class="cell" style="border:0;outline:none;min-height:90px;font-size:15px;-webkit-user-select:text;user-select:text" data-dbody="${i}" placeholder="Note body">${esc(d.body)}</textarea>
           <div class="cell"><span>Pinned</span><label class="sw"><input type="checkbox" data-dpin="${i}" ${d.pinned ? 'checked' : ''}><span></span></label></div>
-          <div class="cell"><span>Checklist (lines 1–10 = digits)</span><label class="sw"><input type="checkbox" data-dchk="${i}" ${d.checklist ? 'checked' : ''}><span></span></label></div>
         </div>
       </div>`).join('') +
       `<div class="sec" style="margin-bottom:32px"><div class="cells"><button class="cell act" id="addDecoyBtn">Add Dummy Note</button></div></div>`;
 
     document.querySelectorAll('[data-del-decoy]').forEach(b => b.onclick = () => { S.decoys.splice(+b.dataset.delDecoy, 1); render(); });
     $('#addDecoyBtn').onclick = () => {
-      S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Shopping List', body: 'Bread\nButter', pinned: false, checklist: false });
+      S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Shopping List', body: 'Bread\nButter', pinned: false });
       render();
     };
   };
@@ -2607,7 +2155,7 @@ function openLabelsEditor(){
   editorMode = 'labels';
   $('#editorTitle').textContent = 'Languages & Text';
   const fields = [
-    ['notes', 'Notes heading'], ['folders', 'Folders button / heading'], ['allICloud', 'All iCloud label'],
+    ['notes', 'Notes heading'], ['folders', 'Folders heading'], ['allICloud', 'All iCloud label'],
     ['deleted', 'Recently Deleted label'], ['search', 'Search placeholder'], ['pinned', 'Pinned section'],
     ['recent', 'Recent section'], ['noResults', 'No Results text'], ['noteSingular', 'Count singular'], ['notePlural', 'Count plural']
   ];
@@ -2645,7 +2193,6 @@ $('#editorSave').onclick = () => {
       S.decoys[i].title = el.value.trim() || 'Untitled';
       S.decoys[i].body = document.querySelector(`[data-dbody="${i}"]`).value.trim();
       S.decoys[i].pinned = document.querySelector(`[data-dpin="${i}"]`).checked;
-      S.decoys[i].checklist = document.querySelector(`[data-dchk="${i}"]`).checked;
     });
   } else if (editorMode === 'labels'){
     document.querySelectorAll('[data-lbl]').forEach(el => {
@@ -2659,9 +2206,9 @@ $('#editorSave').onclick = () => {
   save(); renderSettings(); show('settings'); toast('Saved');
 };
 
-/* ---------------- Export / Import / Image Uploads ---------------- */
+/* ---------------- Export / Import / Screenshot Uploads ---------------- */
 async function exportLists(){
-  const data = JSON.stringify({ app: 'forcebag', version: 2, lists: S.lists.map(({ name, items, force, force2 }) => ({ name, items, force, force2 })) }, null, 2);
+  const data = JSON.stringify({ app: 'forcebag', version: 3, lists: S.lists.map(({ name, items, force, force2 }) => ({ name, items, force, force2 })) }, null, 2);
   const file = new File([data], 'force-bag-lists.json', { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })){
     try { await navigator.share({ files: [file], title: 'Force Bag lists' }); return; } catch(e) { if (e.name === 'AbortError') return; }
@@ -2685,17 +2232,15 @@ $('#importFile').addEventListener('change', async e => {
     S.lists.push(...lists); save(); renderSettings(); toast(`Imported ${lists.length} list${lists.length > 1 ? 's' : ''}`);
   } catch(err) { toast("That file doesn't contain any lists"); }
 });
-$('#wallFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { S.wallpaper = await compressImageFile(f, 900, 0.8); save(); renderSettings(); toast('Wallpaper saved'); } catch(_) {}
-});
-$('#hsFile1').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { S.homescreen.page1 = await compressImageFile(f, 900, 0.82); save(); renderSettings(); toast('Page 1 screenshot saved'); } catch(_) {}
-});
-$('#hsFile2').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { S.homescreen.page2 = await compressImageFile(f, 900, 0.82); save(); renderSettings(); toast('Page 2 screenshot saved'); } catch(_) {}
+
+[1, 2, 3].forEach(n => {
+  $('#hsFile' + n).addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      S.homescreen['page' + n] = await compressImageFile(f, 900, 0.78);
+      save(); renderSettings(); toast(`Page ${n} screenshot saved`);
+    } catch(_) {}
+  });
 });
 
 /* ---------------- Boot & Visibility Reset ---------------- */
@@ -2704,11 +2249,9 @@ if (!S.seenIntro){
   S.seenIntro = true; save();
   enterFolderScreen({ armInput: true, refreshOrders: true });
   openSettings();
-  toast('Long-press “Folders” or “•••” to return here');
+  toast('Long-press “‹” or “•••” to return here');
 } else if (S.launchScreen === 'homescreen'){
   showHomeScreen();
-} else if (S.launchScreen === 'blank'){
-  showBlank();
 } else {
   enterFolderScreen({ armInput: true, refreshOrders: true });
 }
@@ -2717,8 +2260,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   const cur = document.querySelector('.view:not(.hidden)');
   if (!cur || cur.id === 'settings' || cur.id === 'editor') return;
+  resetPerformanceState();
   if (S.launchScreen === 'homescreen') showHomeScreen();
-  else if (S.launchScreen === 'blank') showBlank();
   else if (cur.id === 'folder') enterFolderScreen({ armInput: true, refreshOrders: true });
 });
 
