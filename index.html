@@ -1190,7 +1190,8 @@ function applyLabels(){
 
 /* ---------------- Shared State ---------------- */
 let digits = '';           // Notes keypad digits (2 digits in 1-item mode, 4 in 2-item mode)
-let hsDigits = '';         // Home Screen digits (Page 1 = 1st digit, Page 2 = 2nd digit)
+let hsD1 = '';             // Home Screen Page 1 digit
+let hsD2 = '';             // Home Screen Page 2 digit
 let armed = null;          // { p1, p2, text }
 let inputActive = false;
 let activeFolder = 'notes';
@@ -1202,7 +1203,8 @@ function resetPerformanceState(){
   frozenResults.clear();
   armed = null;
   digits = '';
-  hsDigits = '';
+  hsD1 = '';
+  hsD2 = '';
 }
 
 function enterFolderScreen({ armInput = true, refreshOrders = true, launchAnim = false } = {}){
@@ -1228,9 +1230,10 @@ function updatePracticeUI(){
   const hud = $('#practiceHud');
   let hudMsg = '';
   if (S.practice && hsVisible){
-    if (hsPage === 0) hudMsg = `Page 1: Tap 1st digit (${hsDigits || '–'})`;
-    else if (hsPage === 1) hudMsg = `Page 2: Tap 2nd digit (${hsDigits || '–'} → _)`;
-    else hudMsg = `Page 3: Spectator taps Notes (${parseTwoDigits(hsDigits) || 'none'})`;
+    const combined = (hsD1 || hsD2) ? `${hsD1 || '–'}${hsD2 || '–'}` : '–';
+    if (hsPage === 0) hudMsg = `Page 1: Tap 1st digit (${hsD1 || '–'}), then slide ←`;
+    else if (hsPage === 1) hudMsg = `Page 2: Tap 2nd digit (${combined}), then slide ←`;
+    else hudMsg = `Page 3: Spectator taps Notes (${parseTwoDigits((hsD1 || '0') + (hsD2 || '0')) && (hsD1 || hsD2) ? parseTwoDigits((hsD1 || '0') + (hsD2 || '0')) : 'none'})`;
   } else if (S.practice && folderVisible && (inputActive || armed)){
     if (inputActive){
       const need = S.forceCount === 2 ? 4 : 2;
@@ -1344,7 +1347,8 @@ function showHomeScreen(){
 }
 
 function hsOpenNotesApp(){
-  const p1 = parseTwoDigits(hsDigits);
+  const raw = (hsD1 || hsD2) ? ((hsD1 || '0') + (hsD2 || '0')) : '';
+  const p1 = parseTwoDigits(raw);
   armed = p1 ? { p1, p2: null, text: '' } : null;
   enterFolderScreen({ armInput: !armed, refreshOrders: true, launchAnim: true });
 }
@@ -1377,23 +1381,34 @@ function hsMatchDigitOrNotes(pk, xNorm, yNorm, rect, clientX, clientY){
 
 let hsPtr = null;
 $('#homescreen').addEventListener('pointerdown', e => {
-  hsPtr = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  hsPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, w: $('#homescreen').clientWidth || 390, dragging: false };
+});
+$('#homescreen').addEventListener('pointermove', e => {
+  if (!hsPtr || e.pointerId !== hsPtr.id) return;
+  const dx = e.clientX - hsPtr.x, dy = e.clientY - hsPtr.y;
+  if (!hsPtr.dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)){
+    hsPtr.dragging = true;
+    $('#hsTrack').style.transition = 'none';
+  }
+  if (hsPtr.dragging){
+    let offset = dx;
+    if ((hsPage === 0 && dx > 0) || (hsPage === 2 && dx < 0)) offset = dx * 0.3;
+    const basePx = -hsPage * hsPtr.w;
+    $('#hsTrack').style.transform = `translate3d(${basePx + offset}px,0,0)`;
+  }
 });
 $('#homescreen').addEventListener('pointerup', e => {
   if (!hsPtr || e.pointerId !== hsPtr.id) return;
   const start = hsPtr; hsPtr = null;
+  $('#hsTrack').style.transition = '';
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
   const ax = Math.abs(dx), ay = Math.abs(dy);
 
-  // Manual horizontal swipes between Home Screen pages (swipe right undoes previous digit)
-  if (ax > 45 && ax > ay){
-    if (dx < 0 && hsPage < 2){
-      goHsPage(hsPage + 1);
-    } else if (dx > 0 && hsPage > 0){
-      goHsPage(hsPage - 1);
-      hsDigits = hsDigits.slice(0, hsPage);
-      updatePracticeUI();
-    }
+  if (start.dragging || (ax > 42 && ax > ay)){
+    const thresh = Math.min(60, start.w * 0.18);
+    if (dx < -thresh && hsPage < 2) goHsPage(hsPage + 1);
+    else if (dx > thresh && hsPage > 0) goHsPage(hsPage - 1);
+    else goHsPage(hsPage);
     return;
   }
 
@@ -1409,17 +1424,18 @@ $('#homescreen').addEventListener('pointerup', e => {
       return;
     }
     if (hit && /^\d$/.test(hit)){
-      if (hsPage === 0){
-        hsDigits = hit;
-        goHsPage(1);
-      } else if (hsPage === 1){
-        hsDigits = (hsDigits || '0') + hit;
-        goHsPage(2);
-      }
+      if (hsPage === 0) hsD1 = hit;
+      else if (hsPage === 1) hsD2 = hit;
+      updatePracticeUI();
     }
   }
 });
-$('#homescreen').addEventListener('pointercancel', () => { hsPtr = null; });
+$('#homescreen').addEventListener('pointercancel', () => {
+  if (!hsPtr) return;
+  hsPtr = null;
+  $('#hsTrack').style.transition = '';
+  goHsPage(hsPage);
+});
 
 /* ---------------- Note Selection Screen (#folder) ---------------- */
 function getOrderForList(list){
@@ -1901,7 +1917,7 @@ function renderSettings(){
       <button class="cell act" id="mapIconsBtn"><span>Map app icons across 3 pages</span><span class="val">${m1}/${m2}/${m3 ? 'Notes' : '0'} ›</span></button>
       <button class="cell act" id="testHsBtn">Try 3-page Home Screen now</button>
     </div>
-    <div class="foot">Page 1 takes 1 tap (1st digit) and auto-slides to Page 2. Page 2 takes 1 tap (2nd digit, 00 = 100) and auto-slides to Page 3. The spectator taps the Notes app on Page 3 to open Notes armed.</div>
+    <div class="foot">Tap 1st digit on Page 1, slide left yourself to Page 2, tap 2nd digit (00 = 100), then slide left to Page 3. The spectator taps the Notes app on Page 3 to open Notes armed.</div>
   </div>
 
   <div class="sec">
