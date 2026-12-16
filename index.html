@@ -1820,31 +1820,9 @@ function openDecoy(i){
       `<div class="note-title" id="decoyTitleEd" contenteditable="true">${esc(d.title)}</div>` +
       `<div class="note-blank" id="decoyBodyEd" contenteditable="true">${esc(d.body).replace(/\n/g, '<br>')}</div>`;
     $('#noteDoneBtn').classList.remove('hidden');
-    bindDecoyNoteAutosave();
   }
   $('#noteScroll').scrollTop = 0;
   show('note');
-}
-
-let autosaveTimer = null;
-let flushAutosaveFn = null;
-function scheduleAutosave(fn, delay = 200){
-  flushAutosaveFn = fn;
-  clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => {
-    autosaveTimer = null;
-    if (flushAutosaveFn) flushAutosaveFn();
-  }, delay);
-}
-function flushAutosave(){
-  clearTimeout(autosaveTimer);
-  autosaveTimer = null;
-  if (flushAutosaveFn) flushAutosaveFn();
-}
-function clearAutosave(){
-  clearTimeout(autosaveTimer);
-  autosaveTimer = null;
-  flushAutosaveFn = null;
 }
 
 function saveCurrentDecoy(){
@@ -1854,13 +1832,6 @@ function saveCurrentDecoy(){
   S.decoys[editingDecoyIdx].title = titleEl.textContent.trim() || 'Untitled';
   S.decoys[editingDecoyIdx].body = bodyEl.innerText.replace(/\r/g, '').trim();
   save();
-}
-
-function bindDecoyNoteAutosave(){
-  const t = $('#decoyTitleEd'), b = $('#decoyBodyEd');
-  const onEdit = () => scheduleAutosave(saveCurrentDecoy, 200);
-  if (t) t.addEventListener('input', onEdit);
-  if (b) b.addEventListener('input', onEdit);
 }
 
 function startCompose(){
@@ -1873,7 +1844,6 @@ function startCompose(){
     `<div class="note-title" id="decoyTitleEd" contenteditable="true"></div>` +
     `<div class="note-blank" id="decoyBodyEd" contenteditable="true"></div>`;
   $('#noteDoneBtn').classList.remove('hidden');
-  bindDecoyNoteAutosave();
   show('note');
   setTimeout(() => $('#decoyTitleEd').focus(), 40);
 }
@@ -1881,7 +1851,6 @@ $('#composeBtn').addEventListener('click', startCompose);
 $('#foldersComposeBtn').addEventListener('click', startCompose);
 $('#noteComposeBtn').addEventListener('click', startCompose);
 $('#noteDoneBtn').addEventListener('click', () => {
-  clearAutosave();
   saveCurrentDecoy();
   if (editingDecoyIdx >= 0 && !S.decoys[editingDecoyIdx].title && !S.decoys[editingDecoyIdx].body){
     S.decoys.splice(editingDecoyIdx, 1); save();
@@ -1928,7 +1897,6 @@ $('#noteBody').addEventListener('pointerdown', e => {
 ['pointerup','pointercancel','pointerleave'].forEach(ev => $('#noteBody').addEventListener(ev, () => clearTimeout(lpt)));
 
 $('#backBtn').addEventListener('click', () => {
-  clearAutosave();
   if (editingDecoyIdx >= 0){
     saveCurrentDecoy();
     if (!S.decoys[editingDecoyIdx].title && !S.decoys[editingDecoyIdx].body){
@@ -2105,7 +2073,7 @@ function renderSettings(){
 
   <div class="sec" style="margin-bottom:34px">
     <div class="cells"><button class="cell danger" id="resetBtn">Reset to defaults</button></div>
-    <div class="foot" style="text-align:center;opacity:.6">Build v12 · Live autosave</div>
+    <div class="foot" style="text-align:center;opacity:.6">Build v11 · Dummy lists &amp; upload</div>
   </div>`;
 
   $('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.m; save(); renderSettings(); };
@@ -2152,20 +2120,17 @@ $('#settingsDone').onclick = () => {
   else enterFolderScreen({ armInput: true, refreshOrders: true });
 };
 
-/* ---------------- Sub-Editors (with live autosave + Cancel revert) ---------------- */
+/* ---------------- Sub-Editors ---------------- */
 let editorMode = 'list';
 let editing = -1;
-let editorSnapshot = null;
 
 function openIconMapper(){
-  clearAutosave();
   editorMode = 'mapper';
-  editorSnapshot = JSON.stringify(S.homescreen.map);
   $('#editorTitle').textContent = 'Map 3 Home Pages';
   const digitKeys = ['1','2','3','4','5','6','7','8','9','0'];
   let curPage = 'page1';
   let curKey = '1';
-  let draft = S.homescreen.map;
+  let draft = JSON.parse(JSON.stringify(S.homescreen.map));
 
   const render = () => {
     const keys = curPage === 'page3' ? ['notes'] : digitKeys;
@@ -2197,8 +2162,8 @@ function openIconMapper(){
           <div class="hs-badges" style="display:block">${badges}</div>
         </div>
         <div class="foot" style="text-align:center;margin-top:10px">${curPage === 'page3'
-          ? 'Tap where the <b>Notes</b> app icon sits on Page 3. Autosaves immediately.'
-          : 'Tap each app icon for digits <b>1–9, 0</b>. Autosaves immediately.'}</div>
+          ? 'Tap where the <b>Notes</b> app icon sits on Page 3. The spectator taps this icon to open Notes.'
+          : 'Tap each app icon on this screenshot for digits <b>1–9, 0</b>. Auto-advances to the next digit.'}</div>
       </div>`;
 
     $('#mapPgSeg').onclick = e => {
@@ -2209,8 +2174,8 @@ function openIconMapper(){
     };
     $('#mapPal').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'mapClearKey'){ draft[curPage] = {}; save(); render(); return; }
-      if (b.id === 'copyP1Btn'){ draft.page2 = JSON.parse(JSON.stringify(draft.page1 || {})); save(); toast('Copied Page 1 layout'); render(); return; }
+      if (b.id === 'mapClearKey'){ draft[curPage] = {}; render(); return; }
+      if (b.id === 'copyP1Btn'){ draft.page2 = JSON.parse(JSON.stringify(draft.page1 || {})); toast('Copied Page 1 layout'); render(); return; }
       if (b.dataset.mk){ curKey = b.dataset.mk; render(); }
     };
     $('#mapStage').onclick = e => {
@@ -2219,7 +2184,6 @@ function openIconMapper(){
       const y = +((e.clientY - r.top) / r.height).toFixed(3);
       if (!draft[curPage]) draft[curPage] = {};
       draft[curPage][curKey] = { x, y };
-      save();
       const idx = keys.indexOf(curKey);
       if (idx >= 0 && idx < keys.length - 1) curKey = keys[idx + 1];
       render();
@@ -2232,9 +2196,7 @@ function openIconMapper(){
 
 let edListStyle = 'numbered';
 function openListEditor(i){
-  clearAutosave();
   editorMode = 'list';
-  editorSnapshot = JSON.stringify(S.lists);
   editing = i;
   const l = i >= 0 ? S.lists[i] : { name: '', style: 'numbered', items: [], force: '', force2: '' };
   edListStyle = resolveListStyle(l);
@@ -2249,27 +2211,13 @@ function openListEditor(i){
     <div class="sec"><div class="lbl">Force item 1</div><select class="field" id="edForce1"></select></div>
     <div class="sec"><div class="lbl">Force item 2 (for 2-item mode)</div><select class="field" id="edForce2"></select></div>
     <div class="sec"><div class="lbl" id="edCount">Items (one per line)</div><textarea class="field" id="edItems" spellcheck="false" placeholder="One item per line">${esc(l.items.join('\n'))}</textarea>
-      <div class="foot">Edits autosave automatically. Duplicates are removed. Line count sets the range (e.g. 1–100).</div></div>
+      <div class="foot">Duplicates are removed when saved. Line count sets the range (e.g. 1–100).</div></div>
     ${i >= 0 && S.lists.length > 1 ? `<div class="sec" style="margin-bottom:30px"><div class="cells"><button class="cell danger" id="edDelete">Delete List</button></div></div>` : ''}`;
-
-  const commitListDraft = () => {
-    if (editorMode !== 'list' || !$('#edName') || !$('#edItems')) return;
-    const items = cleanItems($('#edItems').value);
-    if (items.length < 2) return;
-    const name = $('#edName').value.trim() || 'Untitled';
-    const f1 = items.includes($('#edForce1').value) ? $('#edForce1').value : items[0];
-    const f2 = items.includes($('#edForce2').value) ? $('#edForce2').value : (items[1] || items[0]);
-    const rec = { id: editing >= 0 ? S.lists[editing].id : 'l' + Date.now().toString(36), name, style: edListStyle, items, force: f1, force2: f2 };
-    if (editing >= 0){ S.lists[editing] = rec; }
-    else { S.lists.push(rec); editing = S.lists.length - 1; }
-    save();
-  };
 
   $('#edStyleSeg').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     edListStyle = b.dataset.st;
     $('#edStyleSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    commitListDraft();
   };
 
   const syncForce = () => {
@@ -2282,32 +2230,24 @@ function openListEditor(i){
     $('#edCount').textContent = `Items (one per line) · ${items.length}`;
   };
   syncForce();
-  $('#edName').addEventListener('input', () => scheduleAutosave(commitListDraft, 200));
-  $('#edItems').addEventListener('input', () => { syncForce(); scheduleAutosave(commitListDraft, 200); });
-  $('#edForce1').addEventListener('change', commitListDraft);
-  $('#edForce2').addEventListener('change', commitListDraft);
+  $('#edItems').addEventListener('input', syncForce);
   if ($('#edDelete')) $('#edDelete').onclick = () => {
-    if (confirmTwice()){ clearAutosave(); S.lists.splice(editing, 1); save(); renderSettings(); show('settings'); }
+    if (confirmTwice()){ S.lists.splice(editing, 1); save(); renderSettings(); show('settings'); }
   };
   show('editor');
 }
 
 function openDecoysEditor(){
-  clearAutosave();
   editorMode = 'decoys';
-  editorSnapshot = JSON.stringify(S.decoys);
   $('#editorTitle').textContent = 'Dummy Notes & Lists';
   const syncInputsToState = () => {
-    if (editorMode !== 'decoys') return;
     document.querySelectorAll('[data-dtitle]').forEach(el => {
       const i = +el.dataset.dtitle;
       if (!S.decoys[i]) return;
       S.decoys[i].title = el.value.trim() || 'Untitled';
-      S.decoys[i].style = resolveDecoyStyle(S.decoys[i]);
       S.decoys[i].body = document.querySelector(`[data-dbody="${i}"]`).value.trim();
       S.decoys[i].pinned = document.querySelector(`[data-dpin="${i}"]`).checked;
     });
-    save();
   };
   const render = () => {
     $('#editorBody').innerHTML = S.decoys.map((d, i) => {
@@ -2337,35 +2277,28 @@ function openDecoysEditor(){
         <button class="cell act" id="addDecoyBtn">Add Dummy Note</button>
         <button class="cell act" id="addDecoyListBtn">Add Dummy List (Numbered)</button>
         <button class="cell act" id="uploadDecoyBtn">Upload Dummy Lists (.json / .txt)…</button>
-      </div><div class="foot">Edits autosave automatically.</div></div>`;
+      </div></div>`;
 
-    document.querySelectorAll('[data-dtitle],[data-dbody]').forEach(el => {
-      el.addEventListener('input', () => scheduleAutosave(syncInputsToState, 200));
-    });
-    document.querySelectorAll('[data-dpin]').forEach(el => {
-      el.addEventListener('change', syncInputsToState);
-    });
     document.querySelectorAll('[data-dstseg]').forEach(seg => {
       seg.onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
         syncInputsToState();
         S.decoys[+seg.dataset.dstseg].style = b.dataset.dst;
-        save();
         render();
       };
     });
     document.querySelectorAll('[data-del-decoy]').forEach(b => b.onclick = () => {
-      syncInputsToState(); S.decoys.splice(+b.dataset.delDecoy, 1); save(); render();
+      syncInputsToState(); S.decoys.splice(+b.dataset.delDecoy, 1); render();
     });
     $('#addDecoyBtn').onclick = () => {
       syncInputsToState();
       S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Shopping List', style: 'note', body: 'Bread\nButter', pinned: false });
-      save(); render();
+      render();
     };
     $('#addDecoyListBtn').onclick = () => {
       syncInputsToState();
       S.decoys.push({ id: 'd' + Date.now().toString(36), title: 'Bucket List', style: 'numbered', body: 'Learn piano\nVisit Iceland\nRun a 10K', pinned: false });
-      save(); render();
+      render();
     };
     $('#uploadDecoyBtn').onclick = () => { syncInputsToState(); $('#importDummyFile').click(); };
   };
@@ -2375,9 +2308,7 @@ function openDecoysEditor(){
 }
 
 function openLabelsEditor(){
-  clearAutosave();
   editorMode = 'labels';
-  editorSnapshot = JSON.stringify(S.labels);
   $('#editorTitle').textContent = 'Languages & Text';
   const fields = [
     ['notes', 'Notes heading'], ['folders', 'Folders heading'], ['allICloud', 'All iCloud label'],
@@ -2389,19 +2320,7 @@ function openLabelsEditor(){
       <div class="cell">
         <span style="font-size:15px;color:var(--sub)">${esc(lbl)}</span>
         <input style="border:0;outline:none;text-align:right;background:transparent;width:50%;-webkit-user-select:text;user-select:text" data-lbl="${k}" value="${esc(S.labels[k])}">
-      </div>`).join('') + `</div><div class="foot">Edits autosave automatically.</div></div>`;
-  const commitLabels = () => {
-    if (editorMode !== 'labels') return;
-    document.querySelectorAll('[data-lbl]').forEach(el => {
-      const k = el.dataset.lbl;
-      S.labels[k] = el.value.trim() || DEFAULT_LABELS[k];
-    });
-    applyLabels();
-    save();
-  };
-  document.querySelectorAll('[data-lbl]').forEach(el => {
-    el.addEventListener('input', () => scheduleAutosave(commitLabels, 200));
-  });
+      </div>`).join('') + `</div></div>`;
   show('editor');
 }
 
@@ -2414,22 +2333,8 @@ function cleanItems(txt){
   }
   return out;
 }
-$('#editorCancel').onclick = () => {
-  clearAutosave();
-  if (editorSnapshot !== null){
-    const restored = JSON.parse(editorSnapshot);
-    if (editorMode === 'list') S.lists = restored;
-    else if (editorMode === 'decoys') S.decoys = restored;
-    else if (editorMode === 'labels'){ S.labels = restored; applyLabels(); }
-    else if (editorMode === 'mapper') S.homescreen.map = restored;
-    save();
-  }
-  editorSnapshot = null;
-  renderSettings();
-  show('settings');
-};
+$('#editorCancel').onclick = () => show('settings');
 $('#editorSave').onclick = () => {
-  flushAutosave();
   if (editorMode === 'list'){
     const name = $('#edName').value.trim() || 'Untitled';
     const items = cleanItems($('#edItems').value);
@@ -2455,7 +2360,6 @@ $('#editorSave').onclick = () => {
   } else if (editorMode === 'mapper'){
     S.homescreen.map = openIconMapper._getDraft();
   }
-  editorSnapshot = null;
   save(); renderSettings(); show('settings'); toast('Saved');
 };
 
@@ -2631,10 +2535,6 @@ if (!S.seenIntro){
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden'){
-    flushAutosave();
-    return;
-  }
   if (document.visibilityState !== 'visible') return;
   const cur = document.querySelector('.view:not(.hidden)');
   if (!cur || cur.id === 'settings' || cur.id === 'editor') return;
@@ -2642,11 +2542,6 @@ document.addEventListener('visibilitychange', () => {
   if (S.launchScreen === 'homescreen') showHomeScreen();
   else if (cur.id === 'folder') enterFolderScreen({ armInput: true, refreshOrders: true });
 });
-window.addEventListener('pagehide', flushAutosave);
-
-if (navigator.storage && navigator.storage.persist){
-  navigator.storage.persist().catch(() => {});
-}
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:'){
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
